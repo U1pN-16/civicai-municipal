@@ -1,0 +1,14 @@
+
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title or "CivicAI | Municipal E-government" }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"></head><body>
+<aside class="sidebar"><a class="brand" href="/"><span class="brand-mark">C</span><span>Civic<span>AI</span><small>MUNICIPAL SERVICES</small></span></a>
+<div class="nav-label">WORKSPACE</div><a class="nav-item {% if request.path=='/' %}active{% endif %}" href="/">▦ <span>Overview</span></a>
+<a class="nav-item {% if request.path=='/waste' %}active{% endif %}" href="/waste">♻ <span>Waste Classification</span></a>
+<a class="nav-item {% if request.path=='/drainage' %}active{% endif %}" href="/drainage">⌁ <span>Road & Drainage</span></a>
+<a class="nav-item {% if request.path=='/business' %}active{% endif %}" href="/business">▤ <span>Business License AI</span></a>
+<div class="sidebar-bottom"><div class="status-dot"></div><span>AI services workspace</span></div></aside>
+<main class="main"><header class="topbar"><div><span class="eyebrow">MUNICIPAL DIGITAL PLATFORM</span><div class="top-title">Public service intelligence</div></div><div class="user-chip"><span class="avatar">A</span><span>Administrator</span></div></header>
+{% with messages=get_flashed_messages() %}{% if messages %}<div class="flash">{% for m in messages %}{{m}}{% endfor %}</div>{% endif %}{% endwith %}
+{% block content %}{% endblock %}<footer> CiviсAI · AI-Powered Municipal E-government System <span>Prototype · Verify decisions with municipal officers</span></footer></main></body></html>

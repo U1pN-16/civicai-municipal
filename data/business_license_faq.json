@@ -1,0 +1,54 @@
+[
+  {
+    "question": "What documents are needed for a business license?",
+    "keywords": [
+      "documents",
+      "application",
+      "license",
+      "requirements",
+      "paperwork"
+    ],
+    "answer": "Commonly requested documents may include the applicant's NRC/passport copy, business/location information, proof of occupancy or lease, photos of the premises, and relevant departmental recommendations. The exact list depends on the business category and township."
+  },
+  {
+    "question": "How do I apply for a business license?",
+    "keywords": [
+      "apply",
+      "application",
+      "process",
+      "submit"
+    ],
+    "answer": "Identify the responsible municipal or Township Development Affairs office, confirm the license category, obtain the current application form, prepare the required documents, submit the application, and follow the office's inspection and payment instructions."
+  },
+  {
+    "question": "How long does approval take?",
+    "keywords": [
+      "time",
+      "days",
+      "duration",
+      "approval"
+    ],
+    "answer": "Processing time depends on the license category, completeness of documents, inspections, and township workload. Ask the responsible office for the current estimated processing time."
+  },
+  {
+    "question": "How much is the license fee?",
+    "keywords": [
+      "fee",
+      "cost",
+      "price",
+      "payment",
+      "tax"
+    ],
+    "answer": "Fees can vary by business type, location, size, and current municipal rules. This prototype does not contain a verified fee schedule. Confirm the current amount with the responsible municipal office before payment."
+  },
+  {
+    "question": "How can I renew my license?",
+    "keywords": [
+      "renew",
+      "renewal",
+      "expire",
+      "extension"
+    ],
+    "answer": "Check the expiry date and contact the issuing municipal office for the current renewal form, required supporting documents, inspection requirements, and fee. Do not rely on an old fee schedule."
+  }
+]

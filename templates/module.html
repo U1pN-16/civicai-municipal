@@ -1,0 +1,12 @@
+
+{% extends "base.html" %}{% block content %}
+<div class="page-heading"><a class="back" href="/">← Overview</a><span class="eyebrow">AI COMPUTER VISION</span><h1>{{title}}</h1><p>{{subtitle}}</p></div>
+<div class="work-grid"><section class="panel"><div class="panel-head"><div><h2>Upload field image</h2><p>Use a clear image with the target area visible.</p></div><span class="step">01 / INPUT</span></div>
+<form method="post" enctype="multipart/form-data"><label class="upload-zone"><input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required><span class="upload-symbol">↑</span><b>Choose an image</b><small>JPG, PNG or WEBP · Max 12 MB</small></label><button class="button primary" type="submit">Run AI analysis <b>→</b></button></form></section>
+<section class="panel guidance"><span class="eyebrow">HOW IT WORKS</span><h2>From image to insight</h2><div class="step-row"><b>01</b><div><strong>Upload</strong><p>Submit a photo from a municipal inspection.</p></div></div><div class="step-row"><b>02</b><div><strong>AI detection</strong><p>The trained model identifies visible target categories.</p></div></div><div class="step-row"><b>03</b><div><strong>Officer review</strong><p>Verify the result before creating an official case.</p></div></div></section></div>
+{% if result %}<section class="panel result-panel"><div class="panel-head"><div><span class="eyebrow">ANALYSIS RESULT</span><h2>Detection summary</h2></div><span class="tag">{{result.status}}</span></div>
+{% if result.image_url %}<img class="preview" src="{{result.image_url}}">{% endif %}
+{% if result.result_image %}<img class="preview" src="{{result.result_image}}">{% endif %}
+<p>{{result.message}}</p><b>{{result.count}} detections</b>
+{% if result.detections %}<div class="table-wrap"><table><tr><th>Detected class</th><th>Confidence</th></tr>{% for d in result.detections %}<tr><td>{{d.label}}</td><td>{{d.confidence}}%</td></tr>{% endfor %}</table></div>{% endif %}</section>{% endif %}
+{% endblock %}

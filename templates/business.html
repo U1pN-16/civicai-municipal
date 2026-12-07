@@ -1,0 +1,8 @@
+
+{% extends "base.html" %}{% block content %}
+<div class="page-heading"><a class="back" href="/">← Overview</a><span class="eyebrow">MUNICIPAL KNOWLEDGE ASSISTANT</span><h1>Business License Assistant</h1><p>Ask common questions about application steps, documents, renewals, and fees.</p></div>
+<div class="business-layout"><section class="panel chat-panel"><div class="panel-head"><div><h2>How can we help?</h2><p>Ask in English. Burmese FAQ content can be added to the knowledge base.</p></div><span class="tag">AI GUIDE</span></div>
+<form method="post"><textarea name="question" placeholder="e.g. What documents do I need to apply for a business license?" required>{{question}}</textarea><button class="button primary" type="submit">Ask assistant <b>→</b></button></form>
+{% if answer %}<div class="answer"><span class="eyebrow">ASSISTANT RESPONSE</span><p>{{answer}}</p></div>{% endif %}</section>
+<aside class="panel guidance"><span class="eyebrow">POPULAR TOPICS</span><div class="topic">Application documents</div><div class="topic">How to apply</div><div class="topic">License fees</div><div class="topic">Renewal process</div><p class="small-note">Answers are general guidance, not legal advice or official approval. Always confirm the latest township-specific requirements.</p></aside></div>
+{% endblock %}
