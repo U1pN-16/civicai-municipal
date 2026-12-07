@@ -1,0 +1,5 @@
+*.db
+secret_key.txt
+secret.py
+__pycache__/
+*.pyc

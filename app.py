@@ -1,5 +1,8 @@
 
+import os
+from auth import init_auth
 from pathlib import Path
+from auth import init_auth, get_secret_key
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from werkzeug.utils import secure_filename
 from modules.inference import predict_image
@@ -12,7 +15,8 @@ UPLOAD_DIR = BASE / "static" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = Flask(__name__)
-app.secret_key = "change-this-secret-key"
+app.secret_key = get_secret_key()
+init_auth(app)
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
 app.register_blueprint(road_bp, url_prefix="/road")

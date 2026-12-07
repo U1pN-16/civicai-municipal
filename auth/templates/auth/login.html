@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .auth-panel { max-width: 420px; }
+  .auth-form label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  .auth-form input { width: 100%; padding: 10px; border: 1px solid #cfd8d3; border-radius: 8px; box-sizing: border-box; }
+  .auth-form button { margin-top: 16px; }
+  .auth-alt { margin-top: 14px; font-size: 14px; }
+</style>
+<div class="page-heading"><span class="eyebrow">ACCOUNT</span><h1>Log in</h1></div>
+<section class="panel auth-panel">
+  <form class="auth-form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" autocomplete="current-password" required>
+    <button class="button primary" type="submit">Log in <b>→</b></button>
+  </form>
+  <p class="auth-alt">No account? <a href="{{ url_for('auth.register') }}">Register</a></p>
+</section>
+{% endblock %}
