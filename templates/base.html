@@ -7,6 +7,7 @@
 <div class="nav-label">WORKSPACE</div><a class="nav-item {% if request.path=='/' %}active{% endif %}" href="/">▦ <span>Overview</span></a>
 <a class="nav-item {% if request.path=='/waste' %}active{% endif %}" href="/waste">♻ <span>Waste Classification</span></a>
 <a class="nav-item {% if request.path=='/drainage' %}active{% endif %}" href="/drainage">⌁ <span>Road & Drainage</span></a>
+<a class="nav-item {% if request.path.startswith('/road') %}active{% endif %}" href="/road/">▨ <span>Road Damage</span></a>
 <a class="nav-item {% if request.path=='/business' %}active{% endif %}" href="/business">▤ <span>Business License AI</span></a>
 <div class="sidebar-bottom"><div class="status-dot"></div><span>AI services workspace</span></div></aside>
 <main class="main"><header class="topbar"><div><span class="eyebrow">MUNICIPAL DIGITAL PLATFORM</span><div class="top-title">Public service intelligence</div></div><div class="user-chip"><span class="avatar">A</span><span>Administrator</span></div></header>

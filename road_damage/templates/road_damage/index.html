@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .sev-high   { color: #d32f2f; font-weight: 700; }
+  .sev-medium { color: #f57c00; font-weight: 700; }
+  .sev-low    { color: #f9a825; font-weight: 700; }
+  .conf-row   { margin: 12px 0; }
+  .conf-input { width: 80px; }
+</style>
+
+<div class="page-heading">
+  <a class="back" href="/">← Overview</a>
+  <span class="eyebrow">AI COMPUTER VISION</span>
+  <h1>Road Damage Detection</h1>
+  <p>Detect potholes and cracks from road images.</p>
+</div>
+
+<div class="work-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <div><h2>Upload road image</h2><p>Use a clear image with the road surface visible.</p></div>
+      <span class="step">01 / INPUT</span>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+      <label class="upload-zone">
+        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required>
+        <span class="upload-symbol">↑</span>
+        <b>Choose an image</b>
+        <small>JPG, PNG or WEBP · Max 12 MB</small>
+      </label>
+      <p class="conf-row">
+        <label>Confidence threshold
+          <input class="conf-input" type="number" name="conf" value="0.25" min="0.05" max="0.9" step="0.05">
+        </label>
+      </p>
+      <button class="button primary" type="submit">Run AI analysis <b>→</b></button>
+    </form>
+  </section>
+
+  <section class="panel guidance">
+    <span class="eyebrow">HOW IT WORKS</span>
+    <h2>From image to insight</h2>
+    <div class="step-row"><b>01</b><div><strong>Upload</strong><p>Submit a road photo.</p></div></div>
+    <div class="step-row"><b>02</b><div><strong>AI detection</strong><p>The model finds potholes and cracks.</p></div></div>
+    <div class="step-row"><b>03</b><div><strong>Officer review</strong><p>Verify the result before any action.</p></div></div>
+  </section>
+</div>
+
+{% if result %}
+<section class="panel result-panel">
+  <div class="panel-head">
+    <div><span class="eyebrow">ANALYSIS RESULT</span><h2>Detection summary</h2></div>
+    <span class="tag">{{ result.status }}</span>
+  </div>
+
+  {% if result.image_url %}<img class="preview" src="{{ result.image_url }}" alt="Uploaded road image">{% endif %}
+  {% if result.result_image %}<img class="preview" src="{{ result.result_image }}" alt="Detection result">{% endif %}
+
+  <p>{{ result.message }}</p>
+  <b>{{ result.count }} detections</b>
+
+  {% if result.overall %}
+  <p>Overall severity: <span class="sev-{{ result.overall }}">{{ result.overall|upper }}</span></p>
+  {% endif %}
+
+  {% if result.detections %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>Detected class</th><th>Confidence</th><th>Severity</th></tr>
+      {% for d in result.detections %}
+      <tr>
+        <td>{{ d.label }}</td>
+        <td>{{ d.confidence_pct }}%</td>
+        <td class="sev-{{ d.severity }}">{{ d.severity }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
