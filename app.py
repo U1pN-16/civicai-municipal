@@ -5,6 +5,7 @@ from werkzeug.utils import secure_filename
 from modules.inference import predict_image
 from modules.business_assistant import answer_question
 import uuid
+from road_damage import road_bp
 
 BASE = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE / "static" / "uploads"
@@ -14,6 +15,7 @@ app = Flask(__name__)
 app.secret_key = "change-this-secret-key"
 app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
+app.register_blueprint(road_bp, url_prefix="/road")
 
 @app.route("/")
 def dashboard():
