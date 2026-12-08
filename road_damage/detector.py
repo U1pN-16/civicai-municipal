@@ -30,21 +30,28 @@ def clean_name(name):
     return name
 
 
-def detect_image(image_path, out_path, conf=0.25, imgsz=640):
+def detect_frame(frame, conf, imgsz=640):
+    """BGR numpy frame -> (detections, box ဆွဲထားတဲ့ frame)"""
     model = _get_model()
     with _lock:
-        result = model.predict(source=str(image_path), conf=conf,
-                               imgsz=imgsz, verbose=False)[0]
+        result = model.predict(source=frame, conf=conf, imgsz=imgsz, verbose=False)[0]
 
     h, w = result.orig_shape
-    detections = []
+    dets = []
     for b in result.boxes:
         x1, y1, x2, y2 = b.xyxy[0].tolist()
-        detections.append({
+        dets.append({
             "label": clean_name(result.names[int(b.cls[0])]),
             "confidence": round(float(b.conf[0]), 2),
             "area_ratio": ((x2 - x1) * (y2 - y1)) / (w * h),
         })
+    return dets, result.plot()
 
-    cv2.imwrite(str(out_path), result.plot())   # box ဆွဲထားတဲ့ ပုံ
-    return detections
+
+def detect_image(image_path, out_path, conf, imgsz=640):
+    frame = cv2.imread(str(image_path))
+    if frame is None:
+        raise ValueError("Unreadable image")
+    dets, plotted = detect_frame(frame, conf, imgsz)
+    cv2.imwrite(str(out_path), plotted)
+    return dets

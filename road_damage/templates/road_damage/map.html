@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+{% with active='map' %}{% include "road_damage/_nav.html" %}{% endwith %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<div class="page-heading">
+  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
+  <h1>Road Condition Map</h1>
+  <p>Only reports verified by municipal officers are shown. <span id="count">0</span> mapped items.</p>
+</div>
+
+<section class="panel">
+  <div class="legend">
+    <span><i style="background:#2e7d32"></i>No damage detected</span>
+    <span><i style="background:#f9a825"></i>Minor</span>
+    <span><i style="background:#f57c00"></i>Moderate</span>
+    <span><i style="background:#d32f2f"></i>Severe</span>
+  </div>
+  <p class="hint">AI results can miss damage, so "no damage detected" does not guarantee a road is in good condition.</p>
+  <div id="map" class="map-box"></div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var COLORS = {none: "#2e7d32", minor: "#f9a825", moderate: "#f57c00", severe: "#d32f2f"};
+  var LABELS = {none: "No damage detected", minor: "Minor damage", moderate: "Moderate damage", severe: "Severe damage"};
+
+  var map = L.map("map").setView([16.8409, 96.1735], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+
+  var layer = L.layerGroup().addTo(map);
+  var first = true;
+
+  function styleOf(f) {
+    var c = COLORS[f.properties.level] || COLORS.none;
+    if (f.geometry.type === "Point") {
+      return {color: "#222", weight: 1, fillColor: c, fillOpacity: 0.9};
+    }
+    return {color: c, weight: 6, opacity: 0.9};
+  }
+
+  function load() {
+    fetch("{{ url_for('road.api_map') }}", {credentials: "same-origin"})
+      .then(function (r) { return r.json(); })
+      .then(function (fc) {
+        layer.clearLayers();
+        var gj = L.geoJSON(fc, {
+          style: styleOf,
+          pointToLayer: function (f, ll) { return L.circleMarker(ll, {radius: 9}); },
+          onEachFeature: function (f, l) {
+            l.bindPopup("<b>" + (LABELS[f.properties.level] || "") + "</b>");
+          }
+        });
+        gj.addTo(layer);
+        document.getElementById("count").textContent = fc.features.length;
+        if (first && fc.features.length) {
+          map.fitBounds(gj.getBounds().pad(0.2));
+          first = false;
+        }
+      })
+      .catch(function () {});
+  }
+  load();
+  setInterval(load, 20000);
+})();
+</script>
+{% endblock %}

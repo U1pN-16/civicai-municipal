@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+{% with active='admin' %}{% include "road_damage/_nav.html" %}{% endwith %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<div class="page-heading">
+  <a class="back" href="{{ url_for('road.admin_index') }}" style="font-size: 18px;">← All reports</a>
+  
+  <h1>Report #{{ r.id }}</h1>
+</div>
+
+<div class="two">
+  <section class="panel">
+    <h2>Submitted {{ r.media_type }}</h2>
+    {% if r.media_type == 'video' %}
+    <video class="fit" controls preload="metadata" src="{{ url_for('road.admin_media', name=r.file_name) }}"></video>
+    {% else %}
+    <img class="fit" src="{{ url_for('road.admin_media', name=r.file_name) }}" alt="Submitted photo">
+    {% endif %}
+
+    <h2>AI result{% if r.media_type == 'video' %} (frame with most detections){% endif %}</h2>
+    {% if r.result_name %}
+    <img class="fit" src="{{ url_for('road.admin_media', name=r.result_name) }}" alt="AI detection result">
+    {% else %}
+    <p class="hint">No detections to show.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Details</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Reporter</th><td>{{ r.username }}</td></tr>
+        <tr><th>Submitted (UTC)</th><td>{{ r.created_at }}</td></tr>
+        <tr><th>Location</th><td>{{ '%.6f'|format(r.lat) }}, {{ '%.6f'|format(r.lon) }}</td></tr>
+        <tr><th>Status</th><td>{{ r.status }}</td></tr>
+        <tr><th>Severity</th><td><span class="sev-{{ r.severity or 'none' }}">{{ r.severity or 'none detected' }}</span></td></tr>
+        <tr><th>Detections</th><td>{{ r.det_count }}</td></tr>
+        {% if r.reviewed_by %}<tr><th>Reviewed by</th><td>{{ r.reviewed_by }} ({{ r.reviewed_at }} UTC)</td></tr>{% endif %}
+      </table>
+    </div>
+
+    {% if dets %}
+    <h2>Detections</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Class</th><th>Confidence</th><th>Severity</th></tr>
+        {% for d in dets %}
+        <tr><td>{{ d.label }}</td><td>{{ '%.0f'|format(d.confidence * 100) }}%</td><td class="sev-{{ d.severity }}">{{ d.severity }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endif %}
+
+    <h2>Location</h2>
+    <div id="mini" class="map-box" style="height:260px; min-height:0"
+         data-track='{{ track|tojson }}' data-dets='{{ dets|tojson }}'
+         data-lat="{{ r.lat }}" data-lon="{{ r.lon }}"></div>
+
+    <h2>Review</h2>
+    {% if r.status in ['new', 'verified', 'rejected'] %}
+    <form method="post" action="{{ url_for('road.admin_review', report_id=r.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="button primary" type="submit" name="action" value="verify">Verify</button>
+      <button class="button btn-reject" type="submit" name="action" value="reject">Reject</button>
+    </form>
+    <p class="hint">Verified reports appear on the public road condition map. AI results can be wrong, so check the photo first.</p>
+    {% elif r.status == 'processing' %}
+    <p>The video is still being analysed. Refresh this page in a moment.</p>
+    {% else %}
+    <p>This report could not be processed. {{ r.error or '' }}</p>
+    {% endif %}
+  </section>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var el = document.getElementById("mini");
+  var track = JSON.parse(el.dataset.track);
+  var dets = JSON.parse(el.dataset.dets);
+  var lat = parseFloat(el.dataset.lat), lon = parseFloat(el.dataset.lon);
+  var COLORS = {high: "#d32f2f", medium: "#f57c00", low: "#f9a825"};
+
+  var map = L.map("mini").setView([lat, lon], 16);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+
+  if (track.length > 1) {
+    var line = L.polyline(track, {color: "#1565c0", weight: 4}).addTo(map);
+    map.fitBounds(line.getBounds().pad(0.2));
+  } else {
+    L.marker([lat, lon]).addTo(map);
+  }
+  dets.forEach(function (d) {
+    L.circleMarker([d.lat, d.lon], {radius: 7, color: "#222", weight: 1,
+      fillColor: COLORS[d.severity] || "#999", fillOpacity: 0.9})
+      .bindPopup(d.label + " " + Math.round(d.confidence * 100) + "%").addTo(map);
+  });
+})();
+</script>
+{% endblock %}
