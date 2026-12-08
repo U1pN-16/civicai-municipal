@@ -1,0 +1,45 @@
+<style>
+  .road-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
+  .road-nav a { padding: 6px 12px; border: 1px solid #cfd8d3; border-radius: 999px; text-decoration: none; font-size: 14px; color: inherit; }
+  .road-nav a.on { background: #1b5e20; color: #fff; border-color: #1b5e20; }
+  .badge-new { background: #d32f2f; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  .sev-high, .sev-severe { color: #d32f2f; font-weight: 700; }
+  .sev-medium, .sev-moderate { color: #f57c00; font-weight: 700; }
+  .sev-low, .sev-minor { color: #f9a825; font-weight: 700; }
+  .sev-none { color: #2e7d32; font-weight: 700; }
+  .hint { font-size: 13px; color: #607d8b; margin: 4px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+  img.fit, video.fit { max-width: 100%; border-radius: 10px; }
+  .btn-reject { background: #fff; color: #d32f2f; border: 1px solid #d32f2f; }
+  .map-box { height: 62vh; min-height: 360px; border-radius: 12px; border: 1px solid #cfd8d3; }
+  .legend span { display: inline-block; margin-right: 14px; font-size: 14px; }
+  .legend i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+</style>
+<nav class="road-nav">
+  <a href="{{ url_for('road.index') }}" class="{{ 'on' if active == 'report' }}">Report damage</a>
+  <a href="{{ url_for('road.public_map') }}" class="{{ 'on' if active == 'map' }}">Road condition map</a>
+  {% if current_user and current_user.role == 'admin' %}
+  <a href="{{ url_for('road.admin_index') }}" class="{{ 'on' if active == 'admin' }}">Admin reports <span id="newBadge" class="badge-new" hidden></span></a>
+  <a href="{{ url_for('road.admin_map') }}" class="{{ 'on' if active == 'adminmap' }}">Admin map</a>
+  {% endif %}
+</nav>
+{% if current_user and current_user.role == 'admin' %}
+<script>
+(function () {
+  var badge = document.getElementById("newBadge");
+  function tick() {
+    fetch("{{ url_for('road.admin_summary') }}", {credentials: "same-origin"})
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        badge.textContent = s["new"];
+        badge.hidden = !s["new"];
+        document.dispatchEvent(new CustomEvent("road:summary", {detail: s}));
+      })
+      .catch(function () {});
+  }
+  tick();
+  setInterval(tick, 10000);
+})();
+</script>
+{% endif %}

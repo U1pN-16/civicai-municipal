@@ -1,62 +1,282 @@
+import csv
+import hmac
+import io
 import uuid
-from pathlib import Path
+import xml.etree.ElementTree as ET
 
-from flask import current_app, flash, render_template, request, url_for
+from flask import (abort, current_app, flash, jsonify, redirect,
+                   render_template, request, send_from_directory, session,
+                   url_for)
 
-from . import road_bp
+from auth import get_current_user, login_required, role_required
+
+from . import config, db, processing, road_bp, segments
 from .detector import detect_image, model_available
 from .severity import severity, worst
 
-ALLOWED = {"jpg", "jpeg", "png", "webp"}
+admin_required = role_required("admin")
+
+PUBLIC_STATUS = {
+    "processing": "Processing",
+    "new": "Pending review",
+    "verified": "Verified",
+    "rejected": "Closed",
+    "failed": "Could not be processed",
+}
+SEV_TO_LEVEL = {"high": "severe", "medium": "moderate", "low": "minor"}
+TABS = ("new", "verified", "rejected", "processing", "failed", "all")
 
 
-@road_bp.route("/", methods=["GET", "POST"])
-def index():
-    result = None
+# ── CSRF: road module ရဲ့ POST အားလုံးကို စစ် ─────────────
+@road_bp.before_request
+def _csrf_check():
     if request.method == "POST":
-        f = request.files.get("image")
-        name = f.filename if f and f.filename else ""
-        ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
-        try:
-            conf = min(max(float(request.form.get("conf", 0.25)), 0.05), 0.9)
-        except ValueError:
-            conf = 0.25
+        sent = request.form.get("csrf_token", "").encode()
+        real = session.get("csrf", "").encode()
+        if not sent or not hmac.compare_digest(sent, real):
+            abort(400)
 
-        if not name:
-            flash("Please choose an image.")
-        elif ext not in ALLOWED:
-            flash("Only JPG, JPEG, PNG and WEBP images are supported.")
-        elif not model_available():
-            result = {"status": "model_missing", "count": 0, "detections": [],
-                      "message": "Road damage model not found. Place road_best.pt in the models folder."}
+
+# ── helpers ──────────────────────────────────────────────
+def _ext(name):
+    return name.rsplit(".", 1)[-1].lower() if "." in name else ""
+
+
+def _float(value, lo, hi):
+    try:
+        x = float(value)
+    except (TypeError, ValueError):
+        return None
+    return x if lo <= x <= hi else None       # nan / inf ကို ဒီမှာ ပယ်
+
+
+def _read_track(storage):
+    """GPX သို့မဟုတ် CSV(lat,lon) ကို [(lat, lon), ...] အဖြစ် ဖတ်"""
+    limit = config.TRACK_MAX_MB * 1024 * 1024
+    raw = storage.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("GPS file is too large.")
+
+    pts = []
+    try:
+        if _ext(storage.filename) == "gpx":
+            up = raw.upper()
+            if b"<!DOCTYPE" in up or b"<!ENTITY" in up:
+                raise ValueError("Unsupported GPX file.")
+            root = ET.fromstring(raw)
+            for el in root.iter():
+                if isinstance(el.tag, str) and el.tag.endswith("trkpt"):
+                    pts.append((float(el.attrib["lat"]), float(el.attrib["lon"])))
         else:
-            out_dir = Path(current_app.static_folder) / "uploads" / "road"
-            out_dir.mkdir(parents=True, exist_ok=True)
+            text = raw.decode("utf-8-sig", errors="replace")
+            for row in csv.DictReader(io.StringIO(text)):
+                r = {(k or "").strip().lower(): v for k, v in row.items()}
+                pts.append((float(r["lat"]), float(r["lon"])))
+    except (ET.ParseError, KeyError, ValueError, TypeError):
+        raise ValueError("Could not read the GPS file. Use GPX, or CSV with header lat,lon.")
 
-            uid = uuid.uuid4().hex          # မြန်မာနာမည်ပါတဲ့ file အတွက် uuid ပဲသုံး
-            src = out_dir / f"{uid}.{ext}"
-            dst = out_dir / f"{uid}_result.jpg"
-            f.save(src)
+    clean = [(la, lo) for la, lo in pts if -90 <= la <= 90 and -180 <= lo <= 180]
+    if len(clean) < 2:
+        raise ValueError("The GPS file needs at least 2 valid points.")
+    return clean[:20000]
 
-            try:
-                dets = detect_image(src, dst, conf=conf)
-            except Exception:
-                current_app.logger.exception("road detection failed")
-                result = {"status": "error", "count": 0, "detections": [],
-                          "message": "Analysis failed. Please try another image."}
-            else:
-                for d in dets:
-                    d["severity"] = severity(d["label"], d["confidence"], d["area_ratio"])
-                    d["confidence_pct"] = round(d["confidence"] * 100, 1)
-                result = {
-                    "status": "success",
-                    "message": "Analysis completed. Review the detections before taking municipal action.",
-                    "detections": dets,
-                    "count": len(dets),
-                    "overall": worst([d["severity"] for d in dets]),
-                    "image_url": url_for("static", filename=f"uploads/road/{src.name}"),
-                    "result_image": url_for("static", filename=f"uploads/road/{dst.name}"),
-                }
 
-    return render_template("road_damage/index.html",
-                           title="AI Road Damage Detection", result=result)
+def _back():
+    return redirect(url_for("road.index"))
+
+
+# ══════════════ USER SIDE ══════════════
+@road_bp.route("/")
+@login_required
+def index():
+    user = get_current_user()
+    mine = db.user_reports(user["id"])
+    for r in mine:
+        r["public_status"] = PUBLIC_STATUS.get(r["status"], "Pending review")
+    return render_template("road_damage/index.html", title="Report Road Damage",
+                           reports=mine, model_ok=model_available())
+
+
+@road_bp.route("/submit", methods=["POST"])
+@login_required
+def submit():
+    user = get_current_user()
+    media = request.files.get("media")
+    name = media.filename if media and media.filename else ""
+    ext = _ext(name)
+
+    if ext in config.IMAGE_EXT:
+        kind, limit_mb = "image", config.IMAGE_MAX_MB
+    elif ext in config.VIDEO_EXT:
+        kind, limit_mb = "video", config.VIDEO_MAX_MB
+    else:
+        flash("Please choose a JPG, PNG or WEBP photo, or an MP4, MOV, AVI, MKV or WEBM video.")
+        return _back()
+
+    if not model_available():
+        flash("The AI model is not installed on this server yet.")
+        return _back()
+
+    lat = _float(request.form.get("lat"), -90, 90)
+    lon = _float(request.form.get("lon"), -180, 180)
+    points = None
+
+    track = request.files.get("track")
+    if kind == "video" and track and track.filename:
+        if _ext(track.filename) not in config.TRACK_EXT:
+            flash("The GPS track must be a .gpx or .csv file.")
+            return _back()
+        try:
+            points = _read_track(track)
+        except ValueError as e:
+            flash(str(e))
+            return _back()
+        lat, lon = points[0]
+
+    if lat is None or lon is None:
+        flash("Please mark the location on the map.")
+        return _back()
+    if kind == "video" and points is None:
+        points = [(lat, lon)]
+
+    config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    stored = f"{uuid.uuid4().hex}.{ext}"          # မူရင်းနာမည်ကို မသုံး
+    src = config.UPLOAD_DIR / stored
+    media.save(src)
+    if src.stat().st_size > limit_mb * 1024 * 1024:
+        src.unlink(missing_ok=True)
+        flash(f"The file is too large (maximum {limit_mb} MB).")
+        return _back()
+
+    rid = db.create_report(user["id"], user["username"], kind, stored, lat, lon, "processing")
+
+    if kind == "image":
+        result_name = f"{src.stem}_result.jpg"
+        try:
+            dets = detect_image(src, config.UPLOAD_DIR / result_name,
+                                config.CONF_IMAGE, config.IMGSZ)
+        except Exception:  # noqa: BLE001
+            current_app.logger.exception("road detection failed")
+            db.finish_report(rid, "failed", error="Analysis failed")
+            src.unlink(missing_ok=True)
+            flash("We could not analyse this photo. Please try another one.")
+            return _back()
+        rows = [(d["label"], d["confidence"],
+                 severity(d["label"], d["confidence"], d["area_ratio"]), lat, lon)
+                for d in dets]
+        db.add_detections(rid, rows)
+        db.finish_report(rid, "new", severity=worst([r[2] for r in rows]),
+                         det_count=len(rows), result_name=result_name)
+    else:
+        if len(points) > 1:
+            db.add_track(rid, points)
+        processing.start_video_job(rid, src, points)
+
+    flash(f"Report #{rid} received. Thank you, an officer will review it.")
+    return _back()
+
+
+@road_bp.route("/map")
+@login_required
+def public_map():
+    return render_template("road_damage/map.html", title="Road Condition Map")
+
+
+@road_bp.route("/api/map")
+@login_required
+def api_map():
+    """Admin အတည်ပြုပြီးသား report တွေကိုပဲ ပေး။ ပုံ၊ user နာမည် မပါ။"""
+    reps, tracks, dets = db.verified_data()
+    tracks_by, dets_by = {}, {}
+    for t in tracks:
+        tracks_by.setdefault(t["report_id"], []).append((t["lat"], t["lon"]))
+    for d in dets:
+        dets_by.setdefault(d["report_id"], []).append(d)
+
+    feats = []
+    for r in reps:
+        pts = tracks_by.get(r["id"], [])
+        ds = dets_by.get(r["id"], [])
+        part = segments.report_features(pts, ds) if len(pts) > 1 else []
+        if not part:
+            part = [segments.point_feature(r["lat"], r["lon"],
+                                           SEV_TO_LEVEL.get(r["severity"], "none"), len(ds))]
+        feats += part
+
+    resp = jsonify({"type": "FeatureCollection", "features": feats})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+# ══════════════ ADMIN SIDE (/road/admin/...) ══════════════
+@road_bp.route("/admin/")
+@admin_required
+def admin_index():
+    status = request.args.get("status", "new")
+    if status not in TABS:
+        status = "new"
+    reports = db.list_reports(None if status == "all" else status)
+    return render_template("road_damage/admin_list.html", title="Road Reports",
+                           reports=reports, status=status, tabs=TABS,
+                           counts=db.status_counts())
+
+
+@road_bp.route("/admin/report/<int:report_id>")
+@admin_required
+def admin_report(report_id):
+    r = db.get_report(report_id)
+    if not r:
+        abort(404)
+    track = [[p["lat"], p["lon"]] for p in db.report_track(report_id)]
+    return render_template("road_damage/admin_detail.html", title=f"Report #{r['id']}",
+                           r=r, dets=db.report_detections(report_id), track=track)
+
+
+@road_bp.route("/admin/report/<int:report_id>/review", methods=["POST"])
+@admin_required
+def admin_review(report_id):
+    action = request.form.get("action")
+    if action not in ("verify", "reject"):
+        abort(400)
+    r = db.get_report(report_id)
+    if not r:
+        abort(404)
+    if r["status"] not in ("new", "verified", "rejected"):
+        flash("This report cannot be reviewed yet.")
+        return redirect(url_for("road.admin_report", report_id=report_id))
+    db.review_report(report_id, "verified" if action == "verify" else "rejected",
+                     get_current_user()["username"])
+    flash(f"Report #{report_id} {'verified' if action == 'verify' else 'rejected'}.")
+    return redirect(url_for("road.admin_index"))
+
+
+@road_bp.route("/admin/map")
+@admin_required
+def admin_map():
+    return render_template("road_damage/admin_map.html", title="Reports Map")
+
+
+@road_bp.route("/admin/api/summary")
+@admin_required
+def admin_summary():
+    resp = jsonify(db.status_counts())
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@road_bp.route("/admin/api/reports")
+@admin_required
+def admin_reports_api():
+    rows = db.list_reports(None, limit=1000)
+    resp = jsonify([{
+        "id": r["id"], "lat": r["lat"], "lon": r["lon"], "type": r["media_type"],
+        "status": r["status"], "severity": r["severity"], "count": r["det_count"],
+    } for r in rows if r["status"] != "failed"])
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@road_bp.route("/admin/media/<name>")
+@admin_required
+def admin_media(name):
+    return send_from_directory(config.UPLOAD_DIR, name)

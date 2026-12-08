@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block content %}
+{% with active='adminmap' %}{% include "road_damage/_nav.html" %}{% endwith %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<div class="page-heading">
+  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
+  <span class="eyebrow">ADMIN</span>
+  <h1>Reports Map</h1>
+  <p>Every report on the map. Fill colour is the AI severity, the ring shows the review status.</p>
+</div>
+
+<section class="panel">
+  <div class="legend">
+    <span><i style="background:#d32f2f"></i>High</span>
+    <span><i style="background:#f57c00"></i>Medium</span>
+    <span><i style="background:#f9a825"></i>Low</span>
+    <span><i style="background:#2e7d32"></i>None detected</span>
+    <span><i style="background:#9e9e9e"></i>Processing</span>
+  </div>
+  <p class="hint">
+    Ring: blue = new, green = verified, grey = rejected.
+    Show:
+    <select id="filter">
+      <option value="all">All</option>
+      <option value="new">New</option>
+      <option value="verified">Verified</option>
+      <option value="rejected">Rejected</option>
+      <option value="processing">Processing</option>
+    </select>
+  </p>
+  <div id="map" class="map-box"></div>
+</section>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var FILL = {high: "#d32f2f", medium: "#f57c00", low: "#f9a825"};
+  var RING = {"new": "#1565c0", verified: "#2e7d32", rejected: "#9e9e9e", processing: "#9e9e9e"};
+  var BASE = "{{ url_for('road.admin_index') }}report/";
+
+  var map = L.map("map").setView([16.8409, 96.1735], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+
+  var layer = L.layerGroup().addTo(map);
+  var data = [], first = true;
+  var filter = document.getElementById("filter");
+
+  function fillOf(r) {
+    if (r.status === "processing") { return "#9e9e9e"; }
+    return FILL[r.severity] || "#2e7d32";
+  }
+
+  function draw() {
+    layer.clearLayers();
+    var pts = [];
+    data.forEach(function (r) {
+      if (filter.value !== "all" && r.status !== filter.value) { return; }
+      var m = L.circleMarker([r.lat, r.lon], {
+        radius: 9, color: RING[r.status] || "#222", weight: 3,
+        fillColor: fillOf(r), fillOpacity: 0.9
+      });
+      m.bindPopup("<b>Report #" + r.id + "</b><br>" + r.type + " · " + r.status +
+        "<br>Detections: " + r.count + '<br><a href="' + BASE + r.id + '">Open report</a>');
+      m.addTo(layer);
+      pts.push([r.lat, r.lon]);
+    });
+    if (first && pts.length) { map.fitBounds(pts, {padding: [30, 30]}); first = false; }
+  }
+
+  function load() {
+    fetch("{{ url_for('road.admin_reports_api') }}", {credentials: "same-origin"})
+      .then(function (r) { return r.json(); })
+      .then(function (rows) { data = rows; draw(); })
+      .catch(function () {});
+  }
+  filter.addEventListener("change", draw);
+  load();
+  setInterval(load, 15000);
+})();
+</script>
+{% endblock %}

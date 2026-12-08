@@ -1,82 +1,106 @@
 {% extends "base.html" %}
 {% block content %}
+{% with active='report' %}{% include "road_damage/_nav.html" %}{% endwith %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  .sev-high   { color: #d32f2f; font-weight: 700; }
-  .sev-medium { color: #f57c00; font-weight: 700; }
-  .sev-low    { color: #f9a825; font-weight: 700; }
-  .conf-row   { margin: 12px 0; }
-  .conf-input { width: 80px; }
+  #pick { height: 300px; border-radius: 12px; border: 1px solid #cfd8d3; }
+  .field { margin: 14px 0; }
+  .field label { display: block; font-weight: 600; margin-bottom: 4px; }
 </style>
 
 <div class="page-heading">
-  <a class="back" href="/">← Overview</a>
-  <span class="eyebrow">AI COMPUTER VISION</span>
-  <h1>Road Damage Detection</h1>
-  <p>Detect potholes and cracks from road images.</p>
+  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
+  <h1>Report Road Damage</h1>
+  <p>Upload a photo or video of a damaged road and mark where it is. A municipal officer will review your report.</p>
 </div>
 
-<div class="work-grid">
-  <section class="panel">
-    <div class="panel-head">
-      <div><h2>Upload road image</h2><p>Use a clear image with the road surface visible.</p></div>
-      <span class="step">01 / INPUT</span>
+{% if not model_ok %}
+<section class="panel"><p><b>Notice:</b> The AI model is not installed on this server, so new reports cannot be analysed yet.</p></section>
+{% endif %}
+
+<section class="panel">
+  <form method="post" action="{{ url_for('road.submit') }}" enctype="multipart/form-data" id="reportForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="media">Photo or video</label>
+      <input id="media" type="file" name="media" required
+             accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo">
+      <p class="hint">Photos: JPG, PNG, WEBP (max 12 MB). Videos: MP4, MOV, AVI, MKV, WEBM (max 100 MB).</p>
     </div>
-    <form method="post" enctype="multipart/form-data">
-      <label class="upload-zone">
-        <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" required>
-        <span class="upload-symbol">↑</span>
-        <b>Choose an image</b>
-        <small>JPG, PNG or WEBP · Max 12 MB</small>
-      </label>
-      <p class="conf-row">
-        <label>Confidence threshold
-          <input class="conf-input" type="number" name="conf" value="0.25" min="0.05" max="0.9" step="0.05">
-        </label>
-      </p>
-      <button class="button primary" type="submit">Run AI analysis <b>→</b></button>
-    </form>
-  </section>
 
-  <section class="panel guidance">
-    <span class="eyebrow">HOW IT WORKS</span>
-    <h2>From image to insight</h2>
-    <div class="step-row"><b>01</b><div><strong>Upload</strong><p>Submit a road photo.</p></div></div>
-    <div class="step-row"><b>02</b><div><strong>AI detection</strong><p>The model finds potholes and cracks.</p></div></div>
-    <div class="step-row"><b>03</b><div><strong>Officer review</strong><p>Verify the result before any action.</p></div></div>
-  </section>
-</div>
+    <div class="field">
+      <label>Location</label>
+      <div id="pick"></div>
+      <p id="locMsg" class="hint">Click the map to mark the damaged road, or use your current location.</p>
+      <button type="button" class="button" id="locate">Use my current location</button>
+      <input type="hidden" name="lat" id="lat">
+      <input type="hidden" name="lon" id="lon">
+    </div>
 
-{% if result %}
-<section class="panel result-panel">
-  <div class="panel-head">
-    <div><span class="eyebrow">ANALYSIS RESULT</span><h2>Detection summary</h2></div>
-    <span class="tag">{{ result.status }}</span>
-  </div>
+    <div class="field">
+      <label for="track">GPS track for a video (optional)</label>
+      <input id="track" type="file" name="track" accept=".gpx,.csv">
+      <p class="hint">GPX file, or CSV with the header <code>lat,lon</code>. With a track, the map pin is not needed and the road is coloured along your route.</p>
+    </div>
 
-  {% if result.image_url %}<img class="preview" src="{{ result.image_url }}" alt="Uploaded road image">{% endif %}
-  {% if result.result_image %}<img class="preview" src="{{ result.result_image }}" alt="Detection result">{% endif %}
+    <button class="button primary" type="submit">Submit report <b>→</b></button>
+  </form>
+</section>
 
-  <p>{{ result.message }}</p>
-  <b>{{ result.count }} detections</b>
-
-  {% if result.overall %}
-  <p>Overall severity: <span class="sev-{{ result.overall }}">{{ result.overall|upper }}</span></p>
-  {% endif %}
-
-  {% if result.detections %}
+{% if reports %}
+<section class="panel">
+  <div class="panel-head"><div><h2>My reports</h2></div></div>
   <div class="table-wrap">
     <table>
-      <tr><th>Detected class</th><th>Confidence</th><th>Severity</th></tr>
-      {% for d in result.detections %}
-      <tr>
-        <td>{{ d.label }}</td>
-        <td>{{ d.confidence_pct }}%</td>
-        <td class="sev-{{ d.severity }}">{{ d.severity }}</td>
-      </tr>
+      <tr style=" font-size: 18px;"><th>#</th><th>Submitted (UTC)</th><th>Type</th><th>Status</th></tr>
+      {% for r in reports %}
+      <tr style=" font-size: 14px;"><td>{{ r.id }}</td><td>{{ r.created_at }}</td><td>{{ r.media_type }}</td><td>{{ r.public_status }}</td></tr>
       {% endfor %}
     </table>
   </div>
-  {% endif %}
 </section>
 {% endif %}
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var map = L.map("pick").setView([16.8409, 96.1735], 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+
+  var marker = null;
+  var latEl = document.getElementById("lat");
+  var lonEl = document.getElementById("lon");
+  var msg = document.getElementById("locMsg");
+
+  function setPoint(lat, lon, zoom) {
+    latEl.value = lat.toFixed(6);
+    lonEl.value = lon.toFixed(6);
+    if (marker) { marker.setLatLng([lat, lon]); }
+    else { marker = L.marker([lat, lon]).addTo(map); }
+    if (zoom) { map.setView([lat, lon], zoom); }
+    msg.textContent = "Location set: " + latEl.value + ", " + lonEl.value;
+  }
+
+  map.on("click", function (e) { setPoint(e.latlng.lat, e.latlng.lng); });
+
+  document.getElementById("locate").addEventListener("click", function () {
+    if (!navigator.geolocation) { msg.textContent = "Your browser does not support location."; return; }
+    navigator.geolocation.getCurrentPosition(
+      function (p) { setPoint(p.coords.latitude, p.coords.longitude, 17); },
+      function () { msg.textContent = "Could not get your location. Please click the map instead."; }
+    );
+  });
+
+  document.getElementById("reportForm").addEventListener("submit", function (e) {
+    var hasTrack = document.getElementById("track").files.length > 0;
+    if (!latEl.value && !hasTrack) {
+      e.preventDefault();
+      msg.textContent = "Please mark the location on the map first.";
+      msg.scrollIntoView();
+    }
+  });
+})();
+</script>
 {% endblock %}

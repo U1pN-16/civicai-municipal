@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+{% with active='admin' %}{% include "road_damage/_nav.html" %}{% endwith %}
+
+<div class="page-heading">
+  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
+  <span class="eyebrow">ADMIN</span>
+  <h1>Road Damage Reports</h1>
+  <p>Review the AI result of each report, then verify or reject it. Verified reports appear on the public map.</p>
+</div>
+
+<section class="panel" id="fresh" hidden>
+  <b>New reports have arrived.</b>
+  <a href="{{ url_for('road.admin_index', status=status) }}">Refresh the list</a>
+</section>
+
+<nav class="road-nav">
+  {% for t in tabs %}
+  <a href="{{ url_for('road.admin_index', status=t) }}" class="{{ 'on' if t == status }}">{{ t|capitalize }} ({{ counts[t] }})</a>
+  {% endfor %}
+</nav>
+
+<section class="panel">
+  {% if reports %}
+  <div class="table-wrap">
+    <table>
+      <tr><th>#</th><th>Submitted (UTC)</th><th>User</th><th>Type</th><th>Location</th><th>Detections</th><th>Severity</th><th>Status</th><th></th></tr>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r.id }}</td>
+        <td>{{ r.created_at }}</td>
+        <td>{{ r.username }}</td>
+        <td>{{ r.media_type }}</td>
+        <td>{{ '%.4f'|format(r.lat) }}, {{ '%.4f'|format(r.lon) }}</td>
+        <td>{{ r.det_count }}</td>
+        <td>{% if r.status in ['new', 'verified', 'rejected'] %}<span class="sev-{{ r.severity or 'none' }}">{{ r.severity or 'none detected' }}</span>{% else %}-{% endif %}</td>
+        <td>{{ r.status }}</td>
+        <td><a href="{{ url_for('road.admin_report', report_id=r.id) }}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <p>No reports in this list.</p>
+  {% endif %}
+</section>
+
+<script>
+(function () {
+  var initial = {{ counts['new'] }};
+  document.addEventListener("road:summary", function (e) {
+    if (e.detail["new"] > initial) { document.getElementById("fresh").hidden = false; }
+  });
+})();
+</script>
+{% endblock %}
