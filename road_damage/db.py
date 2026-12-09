@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import closing
 
@@ -46,6 +47,14 @@ def init_db():
             lat REAL NOT NULL,
             lon REAL NOT NULL,
             PRIMARY KEY (report_id, seq)
+        );
+        CREATE TABLE IF NOT EXISTS good_roads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL,
+            coords_json TEXT NOT NULL,
+            created_by TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status);
         CREATE INDEX IF NOT EXISTS idx_det_report ON detections(report_id);
@@ -150,3 +159,24 @@ def verified_data():
     dets = q("SELECT d.report_id, d.label, d.confidence, d.lat, d.lon FROM detections d "
              "JOIN reports r ON r.id = d.report_id WHERE r.status='verified'")
     return reps, tracks, dets
+
+
+# ── good roads (admin marked) ────────────────────────────
+def list_good_roads():
+    return q("SELECT id, lat, lon, coords_json, created_by, created_at "
+             "FROM good_roads ORDER BY id")
+
+
+def add_good_road(lat, lon, coords, created_by=None):
+    """coords: [[lon, lat], ...] (GeoJSON order, as returned by osm_snap.snap_to_road)"""
+    return run("INSERT INTO good_roads (lat, lon, coords_json, created_by) VALUES (?, ?, ?, ?)",
+               (lat, lon, json.dumps(coords), created_by))
+
+
+def delete_good_road(good_id):
+    return run("DELETE FROM good_roads WHERE id=?", (good_id,))
+
+
+def get_good_road(good_id):
+    return one("SELECT id, lat, lon, coords_json, created_by, created_at "
+               "FROM good_roads WHERE id=?", (good_id,))

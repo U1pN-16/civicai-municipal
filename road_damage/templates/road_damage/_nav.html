@@ -17,7 +17,9 @@
   .legend i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 </style>
 <nav class="road-nav">
+  {% if not current_user or current_user.role != 'admin' %}
   <a href="{{ url_for('road.index') }}" class="{{ 'on' if active == 'report' }}">Report damage</a>
+  {% endif %}
   <a href="{{ url_for('road.public_map') }}" class="{{ 'on' if active == 'map' }}">Road condition map</a>
   {% if current_user and current_user.role == 'admin' %}
   <a href="{{ url_for('road.admin_index') }}" class="{{ 'on' if active == 'admin' }}">Admin reports <span id="newBadge" class="badge-new" hidden></span></a>

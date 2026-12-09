@@ -6,12 +6,62 @@
   #pick { height: 300px; border-radius: 12px; border: 1px solid #cfd8d3; }
   .field { margin: 14px 0; }
   .field label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .mode-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .mode-row button {
+    border: 1px solid #cfd8d3; background: #fff; border-radius: 10px;
+    padding: 10px 14px; cursor: pointer; font-weight: 600;
+  }
+  .mode-row button.active { border-color: #1b7a4e; background: #e8f6ef; color: #145c3a; }
+  .panel-section { display: none; margin-top: 8px; }
+  .panel-section.on { display: block; }
+  .capture-box {
+    border: 1px solid #cfd8d3; border-radius: 12px; padding: 16px;
+    background: #fff; color: #1f2d27;
+  }
+  .preview {
+    width: 100%; max-height: 320px; border-radius: 10px; background: #111;
+    object-fit: cover; display: block; margin-top: 10px;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .status-line { margin-top: 10px; font-size: 14px; color: #355246; font-weight: 600; }
+  .hidden-file { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  /* Base .button has no fill unless .primary/.light — make capture actions obvious */
+  .capture-actions .button,
+  .btn-row .button {
+    min-width: 132px;
+    min-height: 44px;
+    padding: 12px 16px;
+    margin-top: 0 !important;
+    justify-content: center;
+    gap: 8px;
+    border: 2px solid #174d40;
+    background: #ffffff;
+    color: #174d40;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 1px 0 #174d4014;
+  }
+  .capture-actions .button.primary,
+  .btn-row .button.primary {
+    background: #174d40;
+    color: #ffffff;
+    border-color: #174d40;
+  }
+  .capture-actions .button:disabled,
+  .btn-row .button:disabled {
+    opacity: 1;
+    background: #e7eeea;
+    color: #6b7f76;
+    border-color: #b7c6be;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
 </style>
 
 <div class="page-heading">
   <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
   <h1>Report Road Damage</h1>
-  <p>Upload a photo or video of a damaged road and mark where it is. A municipal officer will review your report.</p>
+  <p>Take a photo or video at the damaged road, or upload a photo and mark the place on the map. A municipal officer will review your report.</p>
 </div>
 
 {% if not model_ok %}
@@ -21,30 +71,68 @@
 <section class="panel">
   <form method="post" action="{{ url_for('road.submit') }}" enctype="multipart/form-data" id="reportForm">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="capture_mode" id="capture_mode" value="gallery_photo">
+    <input type="hidden" name="lat" id="lat">
+    <input type="hidden" name="lon" id="lon">
+    <!-- Filled by in-app capture; gallery uses the visible #media_gallery copy via JS into #media -->
+    <input id="media" class="hidden-file" type="file" name="media" tabindex="-1" aria-hidden="true">
+    <input id="track" class="hidden-file" type="file" name="track" tabindex="-1" aria-hidden="true">
 
     <div class="field">
-      <label for="media">Photo or video</label>
-      <input id="media" type="file" name="media" required
-             accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo">
-      <p class="hint">Photos: JPG, PNG, WEBP (max 12 MB). Videos: MP4, MOV, AVI, MKV, WEBM (max 100 MB).</p>
+      <label>How do you want to report?</label>
+      <div class="mode-row" role="group" aria-label="Report method">
+        <button type="button" class="mode-btn" data-mode="take_photo">Take photo here</button>
+        <button type="button" class="mode-btn active" data-mode="gallery_photo">Upload from gallery</button>
+        <button type="button" class="mode-btn" data-mode="record_video">Record video here</button>
+      </div>
+      <p class="hint">Video must be recorded here so GPS can be saved along the route. Use HTTPS or localhost for camera and location.</p>
     </div>
 
-    <div class="field">
-      <label>Location</label>
-      <div id="pick"></div>
-      <p id="locMsg" class="hint">Click the map to mark the damaged road, or use your current location.</p>
-      <button type="button" class="button" id="locate">Use my current location</button>
-      <input type="hidden" name="lat" id="lat">
-      <input type="hidden" name="lon" id="lon">
+    <div id="sec_take_photo" class="panel-section">
+      <div class="capture-box">
+        <p><b>Take photo here</b></p>
+        <p class="hint">Location is saved when you take the photo (where you are now).</p>
+        <video id="photoVideo" class="preview" playsinline muted autoplay style="display:none;"></video>
+        <canvas id="photoCanvas" style="display:none;"></canvas>
+        <img id="photoPreview" class="preview" alt="Captured photo" style="display:none;">
+        <div class="btn-row capture-actions">
+          <button type="button" class="button" id="photoOpenBtn">Open camera</button>
+          <button type="button" class="button primary" id="photoCaptureBtn" disabled>Take photo</button>
+          <button type="button" class="button" id="photoRetakeBtn" disabled>Retake</button>
+        </div>
+        <p id="photoStatus" class="status-line"></p>
+      </div>
     </div>
 
-    <div class="field">
-      <label for="track">GPS track for a video (optional)</label>
-      <input id="track" type="file" name="track" accept=".gpx,.csv">
-      <p class="hint">GPX file, or CSV with the header <code>lat,lon</code>. With a track, the map pin is not needed and the road is coloured along your route.</p>
+    <div id="sec_gallery_photo" class="panel-section on">
+      <div class="field">
+        <label for="media_gallery">Photo from gallery</label>
+        <input id="media_gallery" type="file"
+               accept="image/jpeg,image/png,image/webp">
+        <p class="hint">JPG, PNG, or WEBP (max 12 MB). Then mark the damaged place on the map.</p>
+      </div>
+      <div class="field">
+        <label>Location on the map</label>
+        <div id="pick"></div>
+        <p id="locMsg" class="hint">Tap the map to mark where the damage is.</p>
+      </div>
     </div>
 
-    <button class="button primary" type="submit">Submit report <b>→</b></button>
+    <div id="sec_record_video" class="panel-section">
+      <div class="capture-box">
+        <p><b>Record video here</b></p>
+        <p class="hint">Walk along the road while recording. GPS points are saved during the recording.</p>
+        <video id="videoPreview" class="preview" playsinline muted style="display:none;"></video>
+        <div class="btn-row capture-actions">
+          <button type="button" class="button primary" id="videoStartBtn">Start recording</button>
+          <button type="button" class="button" id="videoStopBtn" disabled>Stop</button>
+          <button type="button" class="button" id="videoResetBtn" disabled>Record again</button>
+        </div>
+        <p id="videoStatus" class="status-line"></p>
+      </div>
+    </div>
+
+    <button class="button primary" type="submit" id="submitBtn">Submit report <b>→</b></button>
   </form>
 </section>
 
@@ -65,42 +153,467 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
-  var map = L.map("pick").setView([16.8409, 96.1735], 12);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    {maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
-
-  var marker = null;
+  var modeEl = document.getElementById("capture_mode");
+  var mediaEl = document.getElementById("media");
+  var trackEl = document.getElementById("track");
+  var galleryEl = document.getElementById("media_gallery");
+  var submitBtn = document.getElementById("submitBtn");
   var latEl = document.getElementById("lat");
   var lonEl = document.getElementById("lon");
   var msg = document.getElementById("locMsg");
+  var sections = {
+    take_photo: document.getElementById("sec_take_photo"),
+    gallery_photo: document.getElementById("sec_gallery_photo"),
+    record_video: document.getElementById("sec_record_video")
+  };
+  var buttons = document.querySelectorAll(".mode-btn");
+
+  var map = null;
+  var marker = null;
+  var mapReady = false;
+
+  var photoStream = null;
+  var videoStream = null;
+  var mediaRecorder = null;
+  var recordedChunks = [];
+  var trackPoints = [];
+  var watchId = null;
+  var captureReady = false;
+
+  var photoVideo = document.getElementById("photoVideo");
+  var photoCanvas = document.getElementById("photoCanvas");
+  var photoPreview = document.getElementById("photoPreview");
+  var photoStatus = document.getElementById("photoStatus");
+  var photoOpenBtn = document.getElementById("photoOpenBtn");
+  var photoCaptureBtn = document.getElementById("photoCaptureBtn");
+  var photoRetakeBtn = document.getElementById("photoRetakeBtn");
+
+  var videoPreview = document.getElementById("videoPreview");
+  var videoStatus = document.getElementById("videoStatus");
+  var videoStartBtn = document.getElementById("videoStartBtn");
+  var videoStopBtn = document.getElementById("videoStopBtn");
+  var videoResetBtn = document.getElementById("videoResetBtn");
+
+  function setFileInput(input, file) {
+    var dt = new DataTransfer();
+    if (file) { dt.items.add(file); }
+    input.files = dt.files;
+  }
+
+  function clearCaptureFiles() {
+    setFileInput(mediaEl, null);
+    setFileInput(trackEl, null);
+    captureReady = false;
+  }
+
+  function stopPhotoStream() {
+    if (photoStream) {
+      photoStream.getTracks().forEach(function (t) { t.stop(); });
+      photoStream = null;
+    }
+    photoVideo.srcObject = null;
+    photoVideo.style.display = "none";
+  }
+
+  function stopVideoStream() {
+    if (watchId != null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      try { mediaRecorder.stop(); } catch (e) {}
+    }
+    mediaRecorder = null;
+    if (videoStream) {
+      videoStream.getTracks().forEach(function (t) { t.stop(); });
+      videoStream = null;
+    }
+  }
+
+  function resetPhotoUi() {
+    stopPhotoStream();
+    photoPreview.style.display = "none";
+    photoPreview.removeAttribute("src");
+    photoCaptureBtn.disabled = true;
+    photoRetakeBtn.disabled = true;
+    photoOpenBtn.disabled = false;
+    photoStatus.textContent = "";
+  }
+
+  function resetVideoUi() {
+    stopVideoStream();
+    recordedChunks = [];
+    trackPoints = [];
+    videoPreview.style.display = "none";
+    videoPreview.removeAttribute("src");
+    videoPreview.srcObject = null;
+    videoStartBtn.disabled = false;
+    videoStopBtn.disabled = true;
+    videoResetBtn.disabled = true;
+    videoStatus.textContent = "";
+  }
+
+  function updateSubmitEnabled() {
+    var mode = modeEl.value;
+    if (mode === "gallery_photo") {
+      submitBtn.disabled = false;
+      return;
+    }
+    submitBtn.disabled = !captureReady;
+  }
+
+  function ensureMap() {
+    if (mapReady) {
+      setTimeout(function () { map.invalidateSize(); }, 50);
+      return;
+    }
+    map = L.map("pick").setView([16.8409, 96.1735], 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"}).addTo(map);
+    map.on("click", function (e) { setPoint(e.latlng.lat, e.latlng.lng); });
+    mapReady = true;
+  }
 
   function setPoint(lat, lon, zoom) {
     latEl.value = lat.toFixed(6);
     lonEl.value = lon.toFixed(6);
-    if (marker) { marker.setLatLng([lat, lon]); }
-    else { marker = L.marker([lat, lon]).addTo(map); }
-    if (zoom) { map.setView([lat, lon], zoom); }
-    msg.textContent = "Location set: " + latEl.value + ", " + lonEl.value;
+    if (map) {
+      if (marker) { marker.setLatLng([lat, lon]); }
+      else { marker = L.marker([lat, lon]).addTo(map); }
+      if (zoom) { map.setView([lat, lon], zoom); }
+    }
+    if (msg) {
+      msg.textContent = "Location set: " + latEl.value + ", " + lonEl.value;
+    }
   }
 
-  map.on("click", function (e) { setPoint(e.latlng.lat, e.latlng.lng); });
+  function setMode(mode) {
+    resetPhotoUi();
+    resetVideoUi();
+    clearCaptureFiles();
+    if (galleryEl) { galleryEl.value = ""; }
 
-  document.getElementById("locate").addEventListener("click", function () {
-    if (!navigator.geolocation) { msg.textContent = "Your browser does not support location."; return; }
+    modeEl.value = mode;
+    Object.keys(sections).forEach(function (key) {
+      sections[key].classList.toggle("on", key === mode);
+    });
+    buttons.forEach(function (btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-mode") === mode);
+    });
+
+    if (mode === "gallery_photo") {
+      latEl.value = "";
+      lonEl.value = "";
+      if (msg) { msg.textContent = "Tap the map to mark where the damage is."; }
+      ensureMap();
+    } else {
+      latEl.value = "";
+      lonEl.value = "";
+    }
+    updateSubmitEnabled();
+  }
+
+  function pickRecorderMime() {
+    var types = [
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+      "video/mp4"
+    ];
+    for (var i = 0; i < types.length; i++) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(types[i])) {
+        return types[i];
+      }
+    }
+    return "";
+  }
+
+  photoOpenBtn.addEventListener("click", function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      photoStatus.textContent = "This browser cannot open the camera.";
+      return;
+    }
+    photoStatus.textContent = "Opening camera…";
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    }).then(function (stream) {
+      stopPhotoStream();
+      photoStream = stream;
+      photoVideo.srcObject = stream;
+      photoVideo.style.display = "block";
+      photoPreview.style.display = "none";
+      photoCaptureBtn.disabled = false;
+      photoRetakeBtn.disabled = true;
+      photoStatus.textContent = "Camera ready. Stand at the damaged road, then take the photo.";
+      clearCaptureFiles();
+      updateSubmitEnabled();
+    }).catch(function () {
+      photoStatus.textContent = "Could not open the camera. Allow camera permission, or use gallery upload.";
+    });
+  });
+
+  photoCaptureBtn.addEventListener("click", function () {
+    if (!photoStream) { return; }
+    photoStatus.textContent = "Getting location…";
+    photoCaptureBtn.disabled = true;
+
+    function afterLocation(lat, lon) {
+      var track = photoStream.getVideoTracks()[0];
+      var settings = track && track.getSettings ? track.getSettings() : {};
+      var w = settings.width || photoVideo.videoWidth || 1280;
+      var h = settings.height || photoVideo.videoHeight || 720;
+      photoCanvas.width = w;
+      photoCanvas.height = h;
+      var ctx = photoCanvas.getContext("2d");
+      ctx.drawImage(photoVideo, 0, 0, w, h);
+      photoCanvas.toBlob(function (blob) {
+        if (!blob) {
+          photoStatus.textContent = "Could not capture the photo.";
+          photoCaptureBtn.disabled = false;
+          return;
+        }
+        var file = new File([blob], "capture.jpg", { type: "image/jpeg" });
+        setFileInput(mediaEl, file);
+        setFileInput(trackEl, null);
+        setPoint(lat, lon);
+        photoPreview.src = URL.createObjectURL(blob);
+        photoPreview.style.display = "block";
+        stopPhotoStream();
+        photoRetakeBtn.disabled = false;
+        photoOpenBtn.disabled = false;
+        captureReady = true;
+        photoStatus.textContent = "Photo ready. Location saved: " +
+          lat.toFixed(6) + ", " + lon.toFixed(6);
+        updateSubmitEnabled();
+      }, "image/jpeg", 0.92);
+    }
+
+    if (!navigator.geolocation) {
+      photoStatus.textContent = "Location is not available in this browser.";
+      photoCaptureBtn.disabled = false;
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
-      function (p) { setPoint(p.coords.latitude, p.coords.longitude, 17); },
-      function () { msg.textContent = "Could not get your location. Please click the map instead."; }
+      function (pos) {
+        afterLocation(pos.coords.latitude, pos.coords.longitude);
+      },
+      function () {
+        photoStatus.textContent = "Could not get location. Allow location permission and try again.";
+        photoCaptureBtn.disabled = false;
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   });
 
-  document.getElementById("reportForm").addEventListener("submit", function (e) {
-    var hasTrack = document.getElementById("track").files.length > 0;
-    if (!latEl.value && !hasTrack) {
-      e.preventDefault();
-      msg.textContent = "Please mark the location on the map first.";
-      msg.scrollIntoView();
+  photoRetakeBtn.addEventListener("click", function () {
+    clearCaptureFiles();
+    latEl.value = "";
+    lonEl.value = "";
+    resetPhotoUi();
+    updateSubmitEnabled();
+    photoOpenBtn.click();
+  });
+
+  function pushTrackPoint(lat, lon) {
+    if (!trackPoints.length) {
+      trackPoints.push([lat, lon]);
+      return;
+    }
+    var last = trackPoints[trackPoints.length - 1];
+    if (Math.abs(last[0] - lat) > 0.00001 || Math.abs(last[1] - lon) > 0.00001) {
+      trackPoints.push([lat, lon]);
+    }
+  }
+
+  videoStartBtn.addEventListener("click", function () {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      videoStatus.textContent = "This browser cannot record video.";
+      return;
+    }
+    if (!navigator.geolocation) {
+      videoStatus.textContent = "Location is not available in this browser.";
+      return;
+    }
+    clearCaptureFiles();
+    recordedChunks = [];
+    trackPoints = [];
+    videoStatus.textContent = "Opening camera…";
+    videoStartBtn.disabled = true;
+
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: true
+    }).then(function (stream) {
+      videoStream = stream;
+      videoPreview.style.display = "block";
+      videoPreview.muted = true;
+      videoPreview.srcObject = stream;
+      videoPreview.play();
+
+      var mime = pickRecorderMime();
+      var options = mime ? { mimeType: mime } : undefined;
+      try {
+        mediaRecorder = options ? new MediaRecorder(stream, options) : new MediaRecorder(stream);
+      } catch (err) {
+        videoStatus.textContent = "Could not start the recorder in this browser.";
+        stopVideoStream();
+        videoStartBtn.disabled = false;
+        return;
+      }
+
+      mediaRecorder.ondataavailable = function (ev) {
+        if (ev.data && ev.data.size) { recordedChunks.push(ev.data); }
+      };
+      mediaRecorder.onstop = function () {
+        finishVideoRecording(mime);
+      };
+
+      watchId = navigator.geolocation.watchPosition(
+        function (pos) {
+          pushTrackPoint(pos.coords.latitude, pos.coords.longitude);
+          videoStatus.textContent = "Recording… GPS points: " + trackPoints.length;
+        },
+        function () {
+          videoStatus.textContent = "Recording… (waiting for GPS — keep moving with location on)";
+        },
+        { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
+      );
+
+      mediaRecorder.start(1000);
+      videoStopBtn.disabled = false;
+      videoResetBtn.disabled = true;
+      videoStatus.textContent = "Recording… GPS points: 0";
+    }).catch(function () {
+      videoStatus.textContent = "Could not open the camera/microphone. Allow permission and try again.";
+      videoStartBtn.disabled = false;
+    });
+  });
+
+  function finishVideoRecording(mime) {
+    if (watchId != null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    if (videoStream) {
+      videoStream.getTracks().forEach(function (t) { t.stop(); });
+      videoStream = null;
+    }
+    videoPreview.srcObject = null;
+
+    if (!recordedChunks.length) {
+      videoStatus.textContent = "No video was captured. Try again.";
+      videoStartBtn.disabled = false;
+      videoStopBtn.disabled = true;
+      return;
+    }
+    if (trackPoints.length < 2) {
+      clearCaptureFiles();
+      videoStatus.textContent = "Need at least 2 GPS points along the road. Record again with location on, while walking.";
+      videoStartBtn.disabled = false;
+      videoStopBtn.disabled = true;
+      videoResetBtn.disabled = false;
+      captureReady = false;
+      updateSubmitEnabled();
+      return;
+    }
+
+    var type = (mime && mime.indexOf("mp4") >= 0) ? "video/mp4" : "video/webm";
+    var ext = type === "video/mp4" ? "mp4" : "webm";
+    var blob = new Blob(recordedChunks, { type: type });
+    var videoFile = new File([blob], "capture." + ext, { type: type });
+
+    var csv = "lat,lon\n" + trackPoints.map(function (p) {
+      return p[0].toFixed(6) + "," + p[1].toFixed(6);
+    }).join("\n") + "\n";
+    var trackFile = new File([csv], "track.csv", { type: "text/csv" });
+
+    setFileInput(mediaEl, videoFile);
+    setFileInput(trackEl, trackFile);
+    setPoint(trackPoints[0][0], trackPoints[0][1]);
+
+    videoPreview.src = URL.createObjectURL(blob);
+    videoPreview.controls = true;
+    videoPreview.muted = false;
+    videoPreview.style.display = "block";
+
+    captureReady = true;
+    videoStartBtn.disabled = true;
+    videoStopBtn.disabled = true;
+    videoResetBtn.disabled = false;
+    videoStatus.textContent = "Video ready. GPS points: " + trackPoints.length +
+      ". First point: " + trackPoints[0][0].toFixed(6) + ", " + trackPoints[0][1].toFixed(6);
+    updateSubmitEnabled();
+  }
+
+  videoStopBtn.addEventListener("click", function () {
+    videoStopBtn.disabled = true;
+    videoStatus.textContent = "Stopping…";
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      mediaRecorder.stop();
     }
   });
+
+  videoResetBtn.addEventListener("click", function () {
+    clearCaptureFiles();
+    latEl.value = "";
+    lonEl.value = "";
+    resetVideoUi();
+    updateSubmitEnabled();
+  });
+
+  galleryEl.addEventListener("change", function () {
+    if (galleryEl.files.length) {
+      setFileInput(mediaEl, galleryEl.files[0]);
+    } else {
+      setFileInput(mediaEl, null);
+    }
+    setFileInput(trackEl, null);
+  });
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      setMode(btn.getAttribute("data-mode"));
+    });
+  });
+
+  document.getElementById("reportForm").addEventListener("submit", function (e) {
+    var mode = modeEl.value;
+    if (mode === "gallery_photo") {
+      if (galleryEl.files.length) {
+        setFileInput(mediaEl, galleryEl.files[0]);
+      }
+      setFileInput(trackEl, null);
+      if (!mediaEl.files.length) {
+        e.preventDefault();
+        alert("Please choose a photo from your gallery.");
+        return;
+      }
+      if (!latEl.value || !lonEl.value) {
+        e.preventDefault();
+        msg.textContent = "Please mark the location on the map first.";
+        msg.scrollIntoView();
+      }
+      return;
+    }
+
+    if (mode === "take_photo") {
+      if (!mediaEl.files.length || !latEl.value || !lonEl.value) {
+        e.preventDefault();
+        alert("Take a photo first (location is saved automatically).");
+      }
+      setFileInput(trackEl, null);
+      return;
+    }
+
+    if (mode === "record_video") {
+      if (!mediaEl.files.length || !trackEl.files.length) {
+        e.preventDefault();
+        alert("Record a video with GPS first.");
+      }
+    }
+  });
+
+  setMode("gallery_photo");
 })();
 </script>
 {% endblock %}

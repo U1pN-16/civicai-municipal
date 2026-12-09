@@ -11,10 +11,11 @@
 
 <section class="panel">
   <div class="legend">
-    <span><i style="background:#2e7d32"></i>No damage detected</span>
-    <span><i style="background:#f9a825"></i>Minor</span>
-    <span><i style="background:#f57c00"></i>Moderate</span>
+    <span><i style="background:#9e9e9e"></i>Surveyed, no damage detected</span>
+    <span><i style="background:#fdd835"></i>Minor</span>
+    <span><i style="background:#fb8c00"></i>Moderate</span>
     <span><i style="background:#d32f2f"></i>Severe</span>
+    <span><i style="background:#2e7d32"></i>Good (officer marked)</span>
   </div>
   <p class="hint">AI results can miss damage, so "no damage detected" does not guarantee a road is in good condition.</p>
   <div id="map" class="map-box"></div>
@@ -23,8 +24,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
-  var COLORS = {none: "#2e7d32", minor: "#f9a825", moderate: "#f57c00", severe: "#d32f2f"};
-  var LABELS = {none: "No damage detected", minor: "Minor damage", moderate: "Moderate damage", severe: "Severe damage"};
+  var COLORS = {none: "#9e9e9e", minor: "#fdd835", moderate: "#fb8c00", severe: "#d32f2f", good: "#2e7d32"};
+  var LABELS = {none: "Surveyed, no damage detected", minor: "Minor damage", moderate: "Moderate damage", severe: "Severe damage", good: "Good (officer marked)"};
 
   var map = L.map("map").setView([16.8409, 96.1735], 12);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -33,13 +34,27 @@
   var layer = L.layerGroup().addTo(map);
   var first = true;
 
+  // Line width (px) shrinks as the map is zoomed out so short segments
+  // do not look like fat markers at low zoom.
+  function lineWeight() {
+    var z = map.getZoom();
+    if (z >= 16) { return 8; }
+    if (z >= 14) { return 6; }
+    if (z >= 12) { return 4; }
+    return 3;
+  }
+
   function styleOf(f) {
     var c = COLORS[f.properties.level] || COLORS.none;
-    if (f.geometry.type === "Point") {
-      return {color: "#222", weight: 1, fillColor: c, fillOpacity: 0.9};
-    }
-    return {color: c, weight: 6, opacity: 0.9};
+    return {color: c, weight: lineWeight(), opacity: 0.9, lineCap: "round"};
   }
+
+  map.on("zoomend", function () {
+    var w = lineWeight();
+    layer.eachLayer(function (l) {
+      if (typeof l.setStyle === "function") { l.setStyle({weight: w}); }
+    });
+  });
 
   function load() {
     fetch("{{ url_for('road.api_map') }}", {credentials: "same-origin"})
@@ -48,9 +63,13 @@
         layer.clearLayers();
         var gj = L.geoJSON(fc, {
           style: styleOf,
-          pointToLayer: function (f, ll) { return L.circleMarker(ll, {radius: 9}); },
           onEachFeature: function (f, l) {
-            l.bindPopup("<b>" + (LABELS[f.properties.level] || "") + "</b>");
+            var html = "<b>" + (LABELS[f.properties.level] || "") + "</b>";
+            var rc = f.properties.report_count;
+            if (f.properties.level !== "good" && rc != null && rc >= 1) {
+              html += "<br>Verified reports: " + rc;
+            }
+            l.bindPopup(html);
           }
         });
         gj.addTo(layer);
