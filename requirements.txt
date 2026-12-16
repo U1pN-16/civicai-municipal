@@ -4,3 +4,7 @@ opencv-python>=4.9
 Pillow>=10.0
 numpy>=1.26
 gunicorn
+pandas>=2.0
+transformers>=4.40
+anthropic>=0.40
+google-genai>=1.0

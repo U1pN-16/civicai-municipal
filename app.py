@@ -78,4 +78,6 @@ def health():
     return jsonify({"status": "ok", "service": "Municipal E-government AI"})
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    from modules.business_assistant import warmup
+    warmup()
+    app.run(host="0.0.0.0", port=5000, debug=False, threaded=False)

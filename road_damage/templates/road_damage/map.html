@@ -38,10 +38,9 @@
   // do not look like fat markers at low zoom.
   function lineWeight() {
     var z = map.getZoom();
-    if (z >= 16) { return 8; }
-    if (z >= 14) { return 6; }
-    if (z >= 12) { return 4; }
-    return 3;
+    var lat=map.getCenter().lat;
+    var mpp=156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
+    return Math.max(2,Math.min(9,8/mpp));
   }
 
   function styleOf(f) {
