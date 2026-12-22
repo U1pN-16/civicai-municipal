@@ -1,0 +1,61 @@
+{% extends 'base.html' %}{% block content %}<section class="page-head">
+    <div>
+        <div class="section-kicker">CITY OPERATIONS · ADMIN</div>
+        <h1>Waste reports.</h1>
+        <p>Review citizen submissions, prioritise work and update service status.</p>
+    </div><a class="btn btn-dark" href="{{ url_for('main.export_csv') }}">↓ Export CSV</a>
+</section>
+<section class="stat-row">
+    <div class="stat-card"><span>TOTAL REPORTS</span><b>{{ total }}</b><small>All service categories</small></div>
+    <div class="stat-card"><span>OPEN ITEMS</span><b>{{ pending }}</b><small>Not completed</small></div>
+    <div class="stat-card"><span>HIGH PRIORITY</span><b>{{ high }}</b><small>Waste area ≥ 25%</small></div>
+</section>
+<section class="content-panel">
+    <div class="panel-heading">
+        <div>
+            <div class="section-kicker">INCOMING CITIZEN REPORTS</div>
+            <h2>Operations queue</h2>
+        </div><span class="required-note">Newest first · Priority by waste area</span>
+    </div>{% if reports %}<div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID / CATEGORY</th>
+                    <th>REPORT & IMAGE</th>
+                    <th>LOCATION / ROUTE</th>
+                    <th>AI AREA / PRIORITY</th>
+                    <th>STATUS</th>
+                </tr>
+            </thead>
+            <tbody>{% for r in reports %}<tr>
+                    <td><b>#{{ r.id }}</b><small>{{ r.category|upper }} · {{ r.user.username }}</small></td>
+                    <td>{{ r.complaint[:85] }}{% if r.image %}<a class="thumb-link" target="_blank"
+                            href="{{ url_for('static',filename='uploads/'+r.image) }}">View photo ↗</a>{% endif %}{% if
+                        r.result_image %}<a class="thumb-link" target="_blank"
+                            href="{{ url_for('main.admin_segmentation',report_id=r.id) }}">View segmentation result
+                            ↗</a>{% endif %}<a class="thumb-link"
+                            href="{{ url_for('main.report_detail',report_id=r.id) }}">Open full report / AI result ↗</a>
+                    </td>
+                    <td>{{ r.location_text or 'No text location' }}{% if r.latitude is not none and r.longitude is not
+                        none %}<a class="thumb-link" target="_blank" rel="noopener"
+                            href="https://www.google.com/maps/dir/?api=1&origin={{ ycdc_lat }},{{ ycdc_lng }}&destination={{ r.latitude }},{{ r.longitude }}&travelmode=driving">YCDC
+                            → report route ↗</a>{% endif %}</td>
+                    <td>{% if r.area_percent is not none %}<b>{{ '%.2f'|format(r.area_percent) }}%</b><small>{{
+                            r.mask_pixels }} mask pixels</small>{% else %}{{ r.priority }}{% endif %}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('main.update_report',report_id=r.id) }}"
+                            class="status-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status">
+                                <option {{ 'selected' if r.status=='Submitted' }}>Submitted</option>
+                                <option {{ 'selected' if r.status=='AI analysed' }}>AI analysed</option>
+                                <option {{ 'selected' if r.status=='Assigned' }}>Assigned</option>
+                                <option {{ 'selected' if r.status=='In progress' }}>In progress</option>
+                                <option {{ 'selected' if r.status=='Completed' }}>Completed</option>
+                            </select><button class="btn btn-dark btn-small">Save</button></form>
+                    </td>
+                </tr>{% endfor %}</tbody>
+        </table>
+    </div>{% else %}<div class="empty-state">
+        <h3>No incoming reports</h3>
+        <p>New citizen reports will appear in this queue.</p>
+    </div>{% endif %}
+</section>{% endblock %}

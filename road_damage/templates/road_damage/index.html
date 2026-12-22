@@ -1,7 +1,6 @@
 {% extends "base.html" %}
-{% block content %}
-{% with active='report' %}{% include "road_damage/_nav.html" %}{% endwith %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% block content %}<div class="road-page">
+{% include "road_damage/_nav.html" %}
 <style>
   #pick { height: 300px; border-radius: 12px; border: 1px solid #cfd8d3; }
   .field { margin: 14px 0; }
@@ -11,7 +10,7 @@
     border: 1px solid #cfd8d3; background: #fff; border-radius: 10px;
     padding: 10px 14px; cursor: pointer; font-weight: 600;
   }
-  .mode-row button.active { border-color: #1b7a4e; background: #e8f6ef; color: #145c3a; }
+  .mode-row button.active { border-color: #24634b; background: #e8f6ef; color: #174b3b; }
   .panel-section { display: none; margin-top: 8px; }
   .panel-section.on { display: block; }
   .capture-box {
@@ -34,18 +33,18 @@
     margin-top: 0 !important;
     justify-content: center;
     gap: 8px;
-    border: 2px solid #174d40;
+    border: 2px solid #174b3b;
     background: #ffffff;
-    color: #174d40;
+    color: #174b3b;
     font-size: 13px;
     font-weight: 700;
-    box-shadow: 0 1px 0 #174d4014;
+    box-shadow: 0 1px 0 #174b3b14;
   }
   .capture-actions .button.primary,
   .btn-row .button.primary {
-    background: #174d40;
+    background: #174b3b;
     color: #ffffff;
-    border-color: #174d40;
+    border-color: #174b3b;
   }
   .capture-actions .button:disabled,
   .btn-row .button:disabled {
@@ -59,7 +58,6 @@
 </style>
 
 <div class="page-heading">
-  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
   <h1>Report Road Damage</h1>
   <p>Take a photo or video at the damaged road, or upload a photo and mark the place on the map. A municipal officer will review your report.</p>
 </div>
@@ -128,7 +126,8 @@
           <button type="button" class="button" id="videoStopBtn" disabled>Stop</button>
           <button type="button" class="button" id="videoResetBtn" disabled>Record again</button>
         </div>
-        <p id="videoStatus" class="status-line"></p>
+        <div id="recTimer" class="rec-timer" hidden><i></i><span>00:00</span></div>
+  <p id="videoStatus" class="status-line"></p>
       </div>
     </div>
 
@@ -149,9 +148,8 @@
   </div>
 </section>
 {% endif %}
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+
 (function () {
   var modeEl = document.getElementById("capture_mode");
   var mediaEl = document.getElementById("media");
@@ -414,6 +412,17 @@
     photoOpenBtn.click();
   });
 
+  var recTick = null;
+  function startRecTimer() {
+    var box = document.getElementById("recTimer"), t0 = Date.now();
+    box.hidden = false;
+    recTick = setInterval(function () {
+      var sec = Math.floor((Date.now() - t0) / 1000);
+      box.lastElementChild.textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+    }, 500);
+  }
+  function stopRecTimer() { clearInterval(recTick); document.getElementById("recTimer").hidden = true; }
+
   function pushTrackPoint(lat, lon) {
     if (!trackPoints.length) {
       trackPoints.push([lat, lon]);
@@ -480,6 +489,7 @@
       );
 
       mediaRecorder.start(1000);
+      startRecTimer();
       videoStopBtn.disabled = false;
       videoResetBtn.disabled = true;
       videoStatus.textContent = "Recording… GPS points: 0";
@@ -490,6 +500,7 @@
   });
 
   function finishVideoRecording(mime) {
+    stopRecTimer();
     if (watchId != null) {
       navigator.geolocation.clearWatch(watchId);
       watchId = null;
@@ -617,3 +628,4 @@
 })();
 </script>
 {% endblock %}
+</div>

@@ -1,9 +1,18 @@
 venv/
+.venv/
 __pycache__/
 *.pyc
-static/uploads/*
-!static/uploads/.gitkeep
+.env
+instance/
+# databases
+data/*.db
+road_damage/data/
+# uploads
+app/static/uploads/*
+!app/static/uploads/.gitkeep
+# model weights are large - share them separately
+models/*.pt
 runs/
 datasets/
-models/*.pt
-.env
+.vscode/
+cloudflared.exe

@@ -1,8 +1,6 @@
 {% extends "base.html" %}
-{% block content %}
-{% with active='admin' %}{% include "road_damage/_nav.html" %}{% endwith %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
+{% block content %}<div class="road-page">
+{% include "road_damage/_nav.html" %}
 <div class="page-heading">
   <a class="back" href="{{ url_for('road.admin_index') }}" style="font-size: 18px;">← All reports</a>
   
@@ -73,7 +71,6 @@
   </section>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
   var el = document.getElementById("mini");
@@ -99,4 +96,4 @@
   });
 })();
 </script>
-{% endblock %}
+</div>{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block content %}
+<section class="page-head"><div>
+    <div class="section-kicker">CITY OPERATIONS · ADMIN</div>
+    <h1>Overview.</h1>
+    <p>Everything citizens have reported, waste and road, in one place.</p>
+</div></section>
+<section class="stat-row">
+    <div class="stat-card"><span>WASTE · OPEN</span><b>{{ pending }}</b><small>{{ total }} total · {{ high }} high priority</small></div>
+    <div class="stat-card"><span>ROAD · NEW</span><b>{{ rc['new'] }}</b><small>Waiting for review</small></div>
+    <div class="stat-card"><span>ROAD · VERIFIED</span><b>{{ rc['verified'] }}</b><small>{{ rc['all'] }} road reports in total</small></div>
+</section>
+<section class="content-panel">
+    <div class="panel-heading"><div><div class="section-kicker">WASTE</div><h2>Latest waste reports</h2></div>
+        <a class="text-link" href="{{ url_for('main.admin_waste') }}">Open waste queue ↗</a></div>
+    {% if waste %}<div class="table-wrap"><table><thead><tr><th>REPORT</th><th>PRIORITY</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>
+    {% for r in waste %}<tr><td><b>#{{ r.id }}</b> <small>{{ (r.complaint or '')[:60] }}</small></td><td>{{ r.priority }}</td><td>{{ r.status }}</td><td>{{ r.created_at.strftime('%d %b %Y') }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><p>No waste reports yet.</p></div>{% endif %}
+</section>
+<section class="content-panel">
+    <div class="panel-heading"><div><div class="section-kicker">ROAD</div><h2>Latest road reports</h2></div>
+        <a class="text-link" href="{{ url_for('road.admin_index') }}">Open road queue ↗</a></div>
+    {% if road %}<div class="table-wrap"><table><thead><tr><th>REPORT</th><th>TYPE</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>
+    {% for r in road %}<tr><td><a href="{{ url_for('road.admin_report', report_id=r.id) }}"><b>#{{ r.id }}</b></a> <small>{{ r.username }}</small></td><td>{{ r.media_type }}</td><td>{{ r.status }}</td><td>{{ r.created_at[:10] }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><p>No road reports yet.</p></div>{% endif %}
+</section>
+{% endblock %}

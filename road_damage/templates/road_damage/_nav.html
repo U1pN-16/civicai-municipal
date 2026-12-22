@@ -1,7 +1,4 @@
 <style>
-  .road-nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; }
-  .road-nav a { padding: 6px 12px; border: 1px solid #cfd8d3; border-radius: 999px; text-decoration: none; font-size: 14px; color: inherit; }
-  .road-nav a.on { background: #1b5e20; color: #fff; border-color: #1b5e20; }
   .badge-new { background: #d32f2f; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
   .sev-high, .sev-severe { color: #d32f2f; font-weight: 700; }
   .sev-medium, .sev-moderate { color: #f57c00; font-weight: 700; }
@@ -16,16 +13,7 @@
   .legend span { display: inline-block; margin-right: 14px; font-size: 14px; }
   .legend i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 </style>
-<nav class="road-nav">
-  {% if not current_user or current_user.role != 'admin' %}
-  <a href="{{ url_for('road.index') }}" class="{{ 'on' if active == 'report' }}">Report damage</a>
-  {% endif %}
-  <a href="{{ url_for('road.public_map') }}" class="{{ 'on' if active == 'map' }}">Road condition map</a>
-  {% if current_user and current_user.role == 'admin' %}
-  <a href="{{ url_for('road.admin_index') }}" class="{{ 'on' if active == 'admin' }}">Admin reports <span id="newBadge" class="badge-new" hidden></span></a>
-  <a href="{{ url_for('road.admin_map') }}" class="{{ 'on' if active == 'adminmap' }}">Admin map</a>
-  {% endif %}
-</nav>
+
 {% if current_user and current_user.role == 'admin' %}
 <script>
 (function () {
@@ -34,8 +22,7 @@
     fetch("{{ url_for('road.admin_summary') }}", {credentials: "same-origin"})
       .then(function (r) { return r.json(); })
       .then(function (s) {
-        badge.textContent = s["new"];
-        badge.hidden = !s["new"];
+        if (badge) { badge.textContent = s["new"]; badge.hidden = !s["new"]; }
         document.dispatchEvent(new CustomEvent("road:summary", {detail: s}));
       })
       .catch(function () {});

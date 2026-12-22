@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head compact-head">
+    <div>
+        <div class="section-kicker">01 / CLEANER NEIGHBOURHOODS</div>
+
+        <h1>Report waste.</h1>
+
+        <p>
+            Help the city understand the issue with a photo and an accurate
+            location.
+        </p>
+    </div>
+
+    <span class="head-icon">✳</span>
+</section>
+
+<section class="form-layout">
+    <form class="content-panel report-form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="panel-heading">
+            <div>
+                <div class="section-kicker">WASTE MANAGEMENT</div>
+                <h2>Tell us what happened</h2>
+            </div>
+
+            <span class="required-note">* Required fields</span>
+        </div>
+
+        <label>
+            Your name
+            <span class="optional">(optional)</span>
+
+            <input type="text" name="name" placeholder="Name or leave blank">
+        </label>
+
+        <label>
+            Complaint details
+            <span class="required-note">*</span>
+
+            <textarea name="complaint" required rows="4"
+                placeholder="Describe the waste issue, approximate amount and any useful details..."></textarea>
+        </label>
+
+        <label>
+            Waste photo
+            <span class="required-note">*</span>
+
+            <div class="upload-box">
+                <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required id="wasteImage">
+
+                <span class="upload-symbol">↑</span>
+                <b>Choose an image</b>
+                <small>JPG, PNG or WEBP · Maximum 12 MB</small>
+
+                <img id="imagePreview" alt="Selected image preview">
+            </div>
+        </label>
+
+        <div class="location-heading">
+            <div>
+                <label>
+                    Issue location
+                    <span class="required-note">*</span>
+                </label>
+
+                <p class="muted">
+                    Your location helps YCDC staff find and clear the waste.
+                </p>
+            </div>
+
+            <button type="button" class="btn btn-outline btn-small" id="getLocation">
+                ◎ Use current location
+            </button>
+        </div>
+
+        <label>
+            Location description
+
+            <input type="text" name="location_text" id="locationText"
+                placeholder="Street, ward, township or nearby landmark">
+        </label>
+
+        <div class="map-box" id="reportMap"></div>
+
+        <div class="coord-row">
+            <span>
+                Latitude
+                <b id="latLabel">Not set</b>
+            </span>
+
+            <span>
+                Longitude
+                <b id="lngLabel">Not set</b>
+            </span>
+        </div>
+
+        <input type="hidden" name="latitude" id="latitude">
+        <input type="hidden" name="longitude" id="longitude">
+
+        <p class="map-help">
+            Use current location or click the map to set the target point.
+            You can also enter a text description above.
+        </p>
+
+        <button class="btn btn-dark btn-wide submit-btn" type="submit">
+            Submit waste report <span>→</span>
+        </button>
+    </form>
+
+    <aside class="info-rail">
+        <div class="info-card dark-info">
+            <span class="section-kicker">HOW IT WORKS</span>
+
+            <h3>
+                From photo<br>
+                to clean-up.
+            </h3>
+
+            <div class="mini-step">
+                <b>01</b>
+                <span>Upload your waste photo</span>
+            </div>
+
+            <div class="mini-step">
+                <b>02</b>
+                <span>AI checks your photo</span>
+            </div>
+
+            <div class="mini-step">
+                <b>03</b>
+                <span>
+                    YCDC staff review your report and update its status
+                </span>
+            </div>
+        </div>
+    </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    window.CIVIC_MAP = {
+        lat: {{ ycdc_lat }},
+    lng: {{ ycdc_lng }}
+    };
+</script>
+{% endblock %}

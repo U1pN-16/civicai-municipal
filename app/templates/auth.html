@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}
+{% if mode == 'register' %}Create Account{% elif mode == 'admin' %}Administrator Login{% else %}User Login{% endif %} ·
+CivicFlow
+{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+    <div class="auth-aside">
+        <span class="section-kicker">CIVICFLOW · YOUR CITY PORTAL</span>
+        <h1>
+            {% if mode == 'register' %}
+            Your city.<br>Your voice.
+            {% elif mode == 'admin' %}
+            City team.<br>Welcome back.
+            {% else %}
+            Welcome<br>back.
+            {% endif %}
+        </h1>
+        <p>One secure account for city reports, service updates and municipal guidance.</p>
+        <div class="auth-aside-bottom">BUILT AROUND THE PEOPLE WHO LIVE HERE.</div>
+    </div>
+
+    <div class="auth-panel">
+        <div class="section-kicker">
+            {% if mode == 'register' %}CREATE YOUR ACCOUNT
+            {% elif mode == 'admin' %}ADMINISTRATOR ACCESS
+            {% else %}CITIZEN ACCOUNT ACCESS{% endif %}
+        </div>
+
+        <h2>
+            {% if mode == 'register' %}Join CivicFlow
+            {% elif mode == 'admin' %}Administrator sign in
+            {% else %}Sign in to CivicFlow{% endif %}
+        </h2>
+
+        <p class="muted">
+            {% if mode == 'register' %}
+            Create an account to submit and track your reports.
+            {% elif mode == 'admin' %}
+            Restricted access for authorised city operations staff.
+            {% else %}
+            Sign in with your username or registered email address.
+            {% endif %}
+        </p>
+
+        <form method="post" class="form-stack" id="authForm" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if mode == 'register' %}
+            <label for="username">Username</label>
+            <input id="username" name="username" type="text" required minlength="3" maxlength="30"
+                pattern="[A-Za-z0-9._-]+" autocomplete="username" placeholder="Choose a username"
+                value="{{ request.form.get('username', '') }}">
+
+            <label for="email">Email address</label>
+            <input id="email" name="email" type="email" required maxlength="254" autocomplete="email"
+                placeholder="you@gmail.com" value="{{ request.form.get('email', '') }}">
+            <small class="field-help">Use a real email address that you can access. Example: name@gmail.com.</small>
+            {% else %}
+            <label for="identifier">Username or email address</label>
+            <input id="identifier" name="identifier" type="text" required autocomplete="username"
+                placeholder="Username or you@gmail.com" value="{{ request.form.get('identifier', '') }}">
+            {% endif %}
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" required {% if mode=='register' %}minlength="10"
+                maxlength="128" autocomplete="new-password" {% else %}autocomplete="current-password" {% endif %}
+                placeholder="{% if mode == 'register' %}Create a strong password{% else %}Enter your password{% endif %}">
+
+            {% if mode == 'register' %}
+            <div class="password-guidance" id="passwordGuidance">
+                <strong>Password requirements</strong>
+                <ul>
+                    <li data-rule="length">At least 10 characters</li>
+                    <li data-rule="upper">One uppercase letter (A–Z)</li>
+                    <li data-rule="lower">One lowercase letter (a–z)</li>
+                    <li data-rule="number">One number (0–9)</li>
+                    <li data-rule="special">One special character (! @ # $)</li>
+                    <li data-rule="space">No spaces</li>
+                </ul>
+            </div>
+
+            <label for="confirm_password">Confirm password</label>
+            <input id="confirm_password" name="confirm_password" type="password" required minlength="10" maxlength="128"
+                autocomplete="new-password" placeholder="Enter the same password again">
+            <small class="field-help" id="passwordMatchMessage" aria-live="polite"></small>
+            {% endif %}
+
+            <button class="btn btn-dark btn-wide" type="submit">
+                {% if mode == 'register' %}Create account →
+                {% elif mode == 'admin' %}Admin sign in →
+                {% else %}Sign in →{% endif %}
+            </button>
+        </form>
+
+        <p class="auth-switch">
+            {% if mode == 'register' %}
+            Already registered? <a href="{{ url_for('main.login') }}">Sign in</a>
+            {% elif mode == 'admin' %}
+            Citizen? <a href="{{ url_for('main.login') }}">User login</a>
+            {% else %}
+            New to CivicFlow? <a href="{{ url_for('main.register') }}">Create an account</a>
+            {% endif %}
+        </p>
+
+        <div class="auth-hint">
+            {% if mode == 'register' %}
+            Your password is stored as a secure one-way hash. Never share it with anyone.
+            {% elif mode == 'admin' %}
+            Admin access is restricted to accounts created by the site operator.
+            {% else %}
+            If sign-in fails, check your details. Your password is case-sensitive.
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if mode == 'register' %}
+<script src="{{ url_for('static', filename='js/auth-validation.js') }}"></script>
+{% endif %}
+{% endblock %}

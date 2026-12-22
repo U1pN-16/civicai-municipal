@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block content %}
+{% block content %}<div class="road-page">
 <style>
   /* Visible buttons (base .button has no fill unless .primary) */
   .good-tools { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 6px 0 10px; }
   .good-tools .button {
     min-width: 170px; min-height: 44px; padding: 12px 18px; margin-top: 0 !important;
     justify-content: center; gap: 8px;
-    border: 2px solid #2e7d32; background: #ffffff; color: #1b5e20;
+    border: 2px solid #2e7d32; background: #ffffff; color: #174b3b;
     font-size: 14px; font-weight: 700; border-radius: 9px; cursor: pointer;
     box-shadow: 0 1px 0 #2e7d3214;
   }
-  .good-tools .button.on { background: #2e7d32; color: #ffffff; border-color: #1b5e20; }
+  .good-tools .button.on { background: #2e7d32; color: #ffffff; border-color: #174b3b; }
   .good-tools .button:hover { background: #e8f5e9; }
-  .good-tools .button.on:hover { background: #1b5e20; }
+  .good-tools .button.on:hover { background: #174b3b; }
   #goodStatus { font-size: 14px; font-weight: 600; color: #355246; }
   #goodStatus.err { color: #c62828; }
-  #goodStatus.ok { color: #1b5e20; }
+  #goodStatus.ok { color: #174b3b; }
   .map-box.marking, .map-box.marking .leaflet-grab { cursor: crosshair; }
   .good-pop .button {
     margin-top: 8px !important; padding: 8px 14px; min-height: 36px;
@@ -23,11 +23,8 @@
     font-size: 13px; font-weight: 700; border-radius: 8px; cursor: pointer; justify-content: center;
   }
 </style>
-{% with active='adminmap' %}{% include "road_damage/_nav.html" %}{% endwith %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
+{% include "road_damage/_nav.html" %}
 <div class="page-heading">
-  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
   <span class="eyebrow">ADMIN</span>
   <h1>Reports Map</h1>
   <p>Every report on the map. Fill colour is the AI severity, the ring shows the review status.</p>
@@ -61,7 +58,6 @@
   <div id="map" class="map-box"></div>
 </section>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
   var FILL = {high: "#d32f2f", medium: "#f57c00", low: "#f9a825"};
@@ -245,4 +241,4 @@
   setInterval(load, 15000);
 })();
 </script>
-{% endblock %}
+</div>{% endblock %}

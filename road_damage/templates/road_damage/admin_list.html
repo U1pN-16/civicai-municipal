@@ -1,9 +1,8 @@
 {% extends "base.html" %}
-{% block content %}
-{% with active='admin' %}{% include "road_damage/_nav.html" %}{% endwith %}
+{% block content %}<div class="road-page">
+{% include "road_damage/_nav.html" %}
 
 <div class="page-heading">
-  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
   <span class="eyebrow">ADMIN</span>
   <h1>Road Damage Reports</h1>
   <p>Review the AI result of each report, then verify or reject it. Verified reports appear on the public map.</p>
@@ -53,4 +52,4 @@
   });
 })();
 </script>
-{% endblock %}
+</div>{% endblock %}

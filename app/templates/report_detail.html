@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Report #{{ report.id }} · CivicFlow{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <div class="section-kicker" data-en="CITIZEN REPORT" data-my="ပြည်သူ့တိုင်ကြားချက်">CITIZEN REPORT</div>
+    <h1 data-en="Your report has been received." data-my="သင့်တိုင်ကြားချက်ကို လက်ခံရရှိပါပြီ။">Your report has been received.</h1>
+    <p data-en="Track the progress of your waste report. The AI image analysis is reviewed by YCDC staff." data-my="သင့်အမှိုက်တိုင်ကြားချက်၏ ဆောင်ရွက်မှုအခြေအနေကို ကြည့်ရှုနိုင်ပါသည်။ AI ပုံစစ်ဆေးမှုကို YCDC ဝန်ထမ်းများက ပြန်လည်စစ်ဆေးပါမည်။">Track the progress of your waste report. The AI image analysis is reviewed by YCDC staff.</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('main.dashboard') }}" data-en="← My reports" data-my="← ကျွန်ုပ်၏ တိုင်ကြားချက်များ">← My reports</a>
+</section>
+<section class="analysis-page citizen-report-page">
+  <div class="analysis-summary">
+    <div class="analysis-stat"><span data-en="REPORT STATUS" data-my="တိုင်ကြားချက် အခြေအနေ">REPORT STATUS</span><strong class="status-large">{{ report.status }}</strong><small>#{{ report.id }} · {{ report.created_at.strftime('%d %b %Y, %H:%M') }}</small></div>
+    {% if current_user.is_admin %}<div class="analysis-stat"><span data-en="CLEANING PRIORITY" data-my="သန့်ရှင်းရေး ဦးစားပေးအဆင့်">CLEANING PRIORITY</span><strong class="priority-{{ (report.priority or 'pending')|lower|replace(' ','-') }}">{{ report.priority or 'Pending' }}</strong><small data-en="AI-assisted estimate; subject to staff review" data-my="AI ခန့်မှန်းချက်ဖြစ်ပြီး ဝန်ထမ်းများမှ ပြန်လည်စစ်ဆေးမည်။">AI-assisted estimate; subject to staff review</small></div>
+    <div class="analysis-stat"><span data-en="WASTE AREA COVERAGE" data-my="အမှိုက်ဧရိယာ ရာခိုင်နှုန်း">WASTE AREA COVERAGE</span><strong>{{ '%.2f'|format(report.area_percent or 0) }}%</strong><small data-en="Estimated from the uploaded image" data-my="တင်ထားသော ဓာတ်ပုံမှ ခန့်မှန်းတွက်ချက်ထားသည်။">Estimated from the uploaded image</small></div>{% endif %}
+  </div>
+  <div class="citizen-report-grid">
+    <article class="content-panel citizen-report-card">
+      <div class="section-kicker" data-en="SUBMISSION DETAILS" data-my="တင်ပြထားသော အချက်အလက်များ">SUBMISSION DETAILS</div>
+      <h2 data-en="Your report" data-my="သင့်တိုင်ကြားချက်">Your report</h2>
+      {% if report.image %}<img class="citizen-original-photo" src="{{ url_for('static', filename='uploads/' + report.image) }}" alt="Your uploaded waste photo">{% endif %}
+      <p class="citizen-complaint">{{ report.complaint }}</p>
+      <div class="detail-row"><span data-en="Name" data-my="အမည်">Name</span><b>{{ report.name or 'Not provided' }}</b></div>
+      <div class="detail-row"><span data-en="Location" data-my="တည်နေရာ">Location</span><b>{{ report.location_text or 'Not provided' }}</b></div>
+      {% if report.latitude is not none and report.longitude is not none %}
+      <div class="detail-row"><span data-en="GPS coordinates" data-my="GPS တည်နေရာ">GPS coordinates</span><b>{{ '%.6f'|format(report.latitude) }}, {{ '%.6f'|format(report.longitude) }}</b></div>
+      {% if current_user.is_admin %}
+      <a class="btn btn-dark btn-wide" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin={{ ycdc_lat }},{{ ycdc_lng }}&destination={{ report.latitude }},{{ report.longitude }}&travelmode=driving" data-en="View route from YCDC" data-my="YCDC မှ လမ်းကြောင်းကြည့်ရန်">View route from YCDC</a>{% endif %}
+      {% endif %}
+    </article>
+    <aside class="info-card citizen-next-steps">
+      <span class="section-kicker" data-en="WHAT HAPPENS NEXT" data-my="နောက်တစ်ဆင့် ဆောင်ရွက်မှု">WHAT HAPPENS NEXT</span>
+      <h3 data-en="YCDC will review your report" data-my="YCDC မှ သင့်တိုင်ကြားချက်ကို စစ်ဆေးပါမည်။">YCDC will review your report</h3>
+      <p data-en="YCDC staff will check your photo and location, then update the status shown here." data-my="YCDC ဝန်ထမ်းများက သင့်ဓာတ်ပုံနှင့် တည်နေရာကို စစ်ဆေးပြီး ဤနေရာတွင် အခြေအနေကို အပ်ဒိတ်လုပ်ပါမည်။">YCDC staff will check your photo and location, then update the status shown here.</p>
+      <div class="citizen-status-line"><span class="status-dot"></span><span>{{ report.status }}</span></div>
+      {% set st = report.status|lower %}{% set idx = 3 if 'complet' in st else (2 if 'progress' in st else (1 if ('review' in st or 'verif' in st) else 0)) %}
+      <ol class="timeline">{% for en,my in [('Received','လက်ခံပြီး'),('Reviewing','စစ်ဆေးနေ'),('In progress','ဆောင်ရွက်နေ'),('Completed','ပြီးစီး')] %}<li class="{{ 'done' if loop.index0 < idx else ('now' if loop.index0 == idx else '') }}"><span></span><b data-en="{{ en }}" data-my="{{ my }}">{{ en }}</b></li>{% endfor %}</ol>
+      <a class="btn btn-outline btn-wide" href="{{ url_for('main.dashboard') }}" data-en="Back to my reports" data-my="ကျွန်ုပ်၏ တိုင်ကြားချက်များသို့ ပြန်သွားရန်">Back to my reports</a>
+    </aside>
+  </div>
+  {% if current_user.is_admin %}<p class="analysis-disclaimer" data-en="AI coverage and priority are estimates to support municipal review. Final cleaning decisions are made by authorised YCDC staff." data-my="AI ဧရိယာနှင့် ဦးစားပေးအဆင့်များသည် စည်ပင်သာယာရေးအဖွဲ့၏ စစ်ဆေးမှုကို အထောက်အကူပြုရန် ခန့်မှန်းထားခြင်းဖြစ်သည်။ နောက်ဆုံး သန့်ရှင်းရေးဆုံးဖြတ်ချက်ကို YCDC တာဝန်ရှိသူများက ချမှတ်ပါမည်။">AI coverage and priority are estimates to support municipal review. Final cleaning decisions are made by authorised YCDC staff.</p>{% endif %}
+</section>
+{% endblock %}
