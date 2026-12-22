@@ -9,7 +9,7 @@ from flask import (abort, current_app, flash, jsonify, redirect,
                    render_template, request, send_from_directory, session,
                    url_for)
 
-from auth import get_current_user, login_required, role_required
+from app.security import get_current_user, login_required, role_required
 
 from . import config, db, osm_snap, processing, road_bp, segments
 from .detector import detect_image, model_available
@@ -207,13 +207,11 @@ def submit():
 
 
 @road_bp.route("/map")
-@login_required
 def public_map():
     return render_template("road_damage/map.html", title="Road Condition Map")
 
 
 @road_bp.route("/api/map")
-@login_required
 def api_map():
     """Admin အတည်ပြုပြီးသား report တွေကိုပဲ ပေး။ ပုံ၊ user နာမည် မပါ။
 

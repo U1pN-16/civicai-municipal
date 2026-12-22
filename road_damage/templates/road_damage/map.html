@@ -1,10 +1,7 @@
 {% extends "base.html" %}
-{% block content %}
-{% with active='map' %}{% include "road_damage/_nav.html" %}{% endwith %}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-
+{% block content %}<div class="road-page">
+{% include "road_damage/_nav.html" %}
 <div class="page-heading">
-  <a class="back" href="/" style="width: 200px; font-size: 18px;">← Overview</a>
   <h1>Road Condition Map</h1>
   <p>Only reports verified by municipal officers are shown. <span id="count">0</span> mapped items.</p>
 </div>
@@ -21,7 +18,6 @@
   <div id="map" class="map-box"></div>
 </section>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (function () {
   var COLORS = {none: "#9e9e9e", minor: "#fdd835", moderate: "#fb8c00", severe: "#d32f2f", good: "#2e7d32"};
@@ -84,4 +80,4 @@
   setInterval(load, 20000);
 })();
 </script>
-{% endblock %}
+</div>{% endblock %}

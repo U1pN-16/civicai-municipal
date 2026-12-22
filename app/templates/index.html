@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}
+CivicFlow · A better city, together{% endblock %}
+{% block bodyclass %}neo{% endblock %}
+{% block content %}
+<section class="hero">
+    <div class="hero-photo">
+
+    </div><div class="hero-shade">
+
+    </div><div class="hero-content">
+        <div class="eyebrow"><span class="pulse">
+
+        </span>
+        <span data-en="YANGON · DIGITAL CITY SERVICES" data-my="ရန်ကုန် · ဒစ်ဂျစ်တယ်မြို့ပြဝန်ဆောင်မှု">YANGON · DIGITAL CITY SERVICES</span></div>
+        <h1 data-en="A better city<br>starts with <em>you.</em>" data-my="ပိုမိုကောင်းမွန်သောမြို့<br>တစ်မြို့ကို <em>သင်နှင့်</em> စတင်ပါ။">A better city<br>starts with <em>you.</em></h1><p data-en="Report local issues, track civic action and access municipal guidance — all in one simple place." data-my="မြို့ပြပြဿနာများ တိုင်ကြားပါ၊ ဆောင်ရွက်မှုများကို စောင့်ကြည့်ပါ၊ စည်ပင်လမ်းညွှန်ချက်များကို တစ်နေရာတည်းတွင် ရယူပါ။">Report local issues, track civic action and access municipal guidance — all in one simple place.</p>
+        <div class="hero-actions"><a class="btn btn-lime" href="{{ url_for('main.register') }}" data-en="Get started ↗" data-my="စတင်အသုံးပြုရန် ↗">Get started ↗</a>
+            <a class="hero-link" href="#services" data-en="Explore services ↓" data-my="ဝန်ဆောင်မှုများ ကြည့်ရန် ↓">Explore services ↓</a></div>
+            </div>
+                </section>
+                <section class="service-intro" id="services"><div><div class="section-kicker">OUR DIGITAL SERVICES</div><h2 data-en="Three ways to<br>make a difference." data-my="မြို့တော်အတွက်<br>အကျိုးပြုနိုင်မည့် နည်းလမ်း ၃ ခု။">Three ways to<br>make a difference.</h2></div>
+                    <p data-en="Technology that connects everyday city challenges with practical public services." data-my="နေ့စဉ်မြို့ပြစိန်ခေါ်မှုများကို လက်တွေ့ကျသော ပြည်သူ့ဝန်ဆောင်မှုများနှင့် ချိတ်ဆက်ပေးသည့် နည်းပညာ။">Technology that connects everyday city challenges with practical public services.</p></section>
+                    <section class="service-grid"><article class="service-card waste-card"><div class="card-top"><span class="service-number">01 / CLEAN CITY</span>
+                        <span class="round-icon">✳</span></div>
+                        <div class="service-illustration waste-art">
+                            <span class="art-sun"></span>
+                            <span class="art-hill"></span>
+                            <span class="bin-shape"></span>
+                            <span class="leaf leaf-one">✦</span>
+                            <span class="leaf leaf-two">✦</span></div>
+                            <div class="service-copy"><span class="tag">AI · SEGMENTATION</span>
+                                <h3 data-en="Waste Management" data-my="အမှိုက်စီမံခန့်ခွဲမှု">Waste Management</h3>
+                                <p data-en="Send a photo and location. AI estimates visible waste area to help the city prioritise clean-up." data-my="ဓာတ်ပုံနှင့် တည်နေရာ ပေးပို့ပါ။ AI က အမှိုက်ဧရိယာကို ခန့်မှန်းပြီး သန့်ရှင်းရေးဦးစားပေးမှုကို ကူညီပေးသည်။">Send a photo and location. AI estimates visible waste area to help the city prioritise clean-up.</p><a class="text-link" href="{{ url_for('main.waste_report') if current_user else url_for('main.login') }}" data-en="Report waste ↗" data-my="အမှိုက်တိုင်ကြားရန် ↗">Report waste ↗</a></div></article>
+                                <article class="service-card road-card"><div class="card-top"><span class="service-number">02 / SAFE STREETS</span><span class="round-icon">⌁</span></div>
+                                    <div class="service-illustration road-art"><div class="road-ribbon"></div><span class="road-pin">+</span><span class="road-crack"></span></div>
+                                    <div class="service-copy"><span class="tag">ROAD CONDITION REPORTING</span><h3 data-en="Road Damage Detection" data-my="လမ်းပျက်စီးမှု တိုင်ကြားခြင်း">Road Damage Detection</h3><p data-en="Share a damaged-road photo and map location so maintenance teams can review the issue." data-my="လမ်းပျက်စီးနေသော ဓာတ်ပုံနှင့် မြေပုံတည်နေရာကို ပေးပို့၍ ပြုပြင်ရေးအဖွဲ့များထံ အသိပေးပါ။">Share a damaged-road photo and map location so maintenance teams can review the issue.</p><a class="text-link" href="{{ url_for('main.road_report') if current_user else url_for('main.login') }}" data-en="Report road issue ↗" data-my="လမ်းပြဿနာ တိုင်ကြားရန် ↗">Report road issue ↗</a></div></article><article class="service-card license-card"><div class="card-top"><span class="service-number">03 / BUSINESS SUPPORT</span><span class="round-icon">✧</span></div><div class="service-illustration license-art"><div class="doc-shape"><span></span><span></span><span></span><b>✓</b></div><span class="chat-bubble">မင်္ဂလာပါ</span><span class="sparkle">✳</span></div><div class="service-copy"><span class="tag">BILINGUAL · AI ASSISTANT</span><h3 data-en="Business License Assistant" data-my="လုပ်ငန်းလိုင်စင် အကူအညီပေးစနစ်">Business License Assistant</h3><p data-en="Get clear guidance on licence steps, common documents, renewals and municipal questions." data-my="လိုင်စင်လျှောက်ထားမှု၊ လိုအပ်သောစာရွက်စာတမ်း၊ သက်တမ်းတိုးခြင်းနှင့် စည်ပင်ဆိုင်ရာ မေးခွန်းများအတွက် လမ်းညွှန်ချက်ရယူပါ။">Get clear guidance on licence steps, common documents, renewals and municipal questions.</p><a class="text-link" href="{{ url_for('main.assistant') }}" data-en="Ask the assistant ↗" data-my="အကူအညီမေးရန် ↗">Ask the assistant ↗</a></div></article></section><section class="impact-band"><div><span class="section-kicker">A CONNECTED CITY</span><h2 data-en="From citizen report<br>to city action." data-my="ပြည်သူ့တိုင်ကြားချက်မှ<br>မြို့ပြလုပ်ဆောင်ချက်ဆီသို့။">From citizen report<br>to city action.</h2></div><div class="impact-steps"><div><b>01</b><strong data-en="Report" data-my="တိုင်ကြားပါ">Report</strong><span data-en="Tell us what needs attention." data-my="ဖြေရှင်းရန်လိုအပ်သည့်အရာကို အသိပေးပါ။">Tell us what needs attention.</span></div><div><b>02</b><strong data-en="Review" data-my="စိစစ်ပါ">Review</strong><span data-en="AI support and admin review." data-my="AI အကူအညီနှင့် စီမံခန့်ခွဲသူ စိစစ်မှု။">AI support and admin review.</span></div><div><b>03</b>
+                                        <strong data-en="Respond" data-my="ဆောင်ရွက်ပါ">Respond</strong>
+                                        <span data-en="Track progress transparently." data-my="ဆောင်ရွက်မှုအခြေအနေကို ကြည့်ရှုပါ။">Track progress transparently.</span></div></div></section>{% endblock %}

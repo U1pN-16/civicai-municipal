@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <div class="section-kicker">CITIZEN WORKSPACE</div>
+
+        <h1>Your city activity.</h1>
+
+        <p>
+            Submit a new issue or follow the progress of reports you have sent.
+        </p>
+    </div>
+
+    
+</section>
+
+<section class="stat-row">
+    <div class="stat-card">
+        <span>MY REPORTS</span>
+        <b>{{ reports|length }}</b>
+        <small>All submissions</small>
+    </div>
+
+    <div class="stat-card">
+        <span>IN PROGRESS</span>
+        <b>{{ reports|selectattr('status', 'ne', 'Completed')|list|length }}</b>
+        <small>Awaiting action</small>
+    </div>
+
+    <div class="stat-card">
+        <span>COMPLETED</span>
+        <b>{{ reports|selectattr('status', 'equalto', 'Completed')|list|length }}</b>
+        <small>Closed reports</small>
+    </div>
+</section>
+
+<section class="content-panel">
+    <div class="panel-heading">
+        <div>
+            <div class="section-kicker">REPORT HISTORY</div>
+            <h2>My reports</h2>
+        </div>
+
+        <a href="{{ url_for('main.assistant') }}" class="text-link">
+            Business licence help ↗
+        </a>
+    </div>
+
+    {% if reports %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>REPORT</th>
+                    <th>LOCATION</th>
+                    <th>STATUS</th>
+                    <th>DATE</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for r in reports %}
+                <tr>
+                    <td>
+                        <b>
+                            #{{ r.id }} ·
+                            {{ 'Waste management' if r.category == 'waste' else 'Road damage' }}
+                        </b>
+
+                        <small>{{ r.complaint[:65] }}</small>
+                    </td>
+
+                    <td>
+                        {{ r.location_text or 'Not provided' }}
+                    </td>
+
+                    <td>
+                        <span class="status-pill">{{ r.status }}</span>
+                    </td>
+
+                    <td>
+                        {{ r.created_at.strftime('%d %b %Y') }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <span>◎</span>
+
+        <h3>No reports yet</h3>
+
+        <p>Your submitted reports will appear here.</p>
+
+        <a class="btn btn-dark" href="{{ url_for('main.waste_report') }}">
+            Submit your first report
+        </a>
+    </div>
+    {% endif %}
+</section>
+<section class="content-panel">
+    <div class="panel-heading"><div><div class="section-kicker">ROAD DAMAGE</div><h2>My road reports</h2></div></div>
+    {% if road_reports %}<div class="table-wrap"><table><thead><tr><th>REPORT</th><th>TYPE</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>
+    {% for r in road_reports %}<tr><td><b>#{{ r.id }}</b></td><td>{{ r.media_type|capitalize }}</td><td>{{ r.public_status }}</td><td>{{ r.created_at[:10] }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><p>No road reports yet.</p></div>{% endif %}
+</section>
+{% endblock %}

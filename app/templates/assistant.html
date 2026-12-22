@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="assistant-hero">
+    <h2 data-en="Business Licence,<br><em>made clearer.</em>" data-my="လုပ်ငန်းလိုင်စင်များကို၊<br><em>ပိုမိုရှင်းလင်းစွာလုပ်ဆောင်လိုက်ပါ။</em>">
+        Business Licence,<br><em>Made Clearer.</em>
+    </h2>
+    <p data-en="Chat with the assistant about YCDC licence types, required documents, fees and renewals."
+       data-my="YCDC လုပ်ငန်းလိုင်စင် အမျိုးအစား၊ လိုအပ်သောစာရွက်စာတမ်း၊ ငွေကြေးနှင့် သက်တမ်းတိုးခြင်းတို့ကို မေးမြန်းနိုင်ပါသည်။">
+        Chat with the assistant about YCDC licence types, required documents, fees and renewals.
+    </p>
+</section>
+
+<section class="chat-layout">
+    <div class="chat-window chat-live" id="chatApp"
+         data-endpoint="{{ url_for('main.assistant_chat') }}"
+         data-csrf="{{ csrf_token() }}"
+         data-user="{{ current_user.id if current_user else 'guest' }}">
+        <div class="chat-head">
+            <span class="bot-avatar">C</span>
+            <div>
+                <b>CivicFlow Assistant</b>
+                <small><span class="online-dot"></span><span data-en="YCDC licence guidance · Burmese answers" data-my="YCDC လိုင်စင် လမ်းညွှန် · မြန်မာဘာသာဖြင့် ဖြေကြားသည်">YCDC licence guidance · Burmese answers</span></small>
+            </div>
+            <button type="button" class="chat-new" id="chatNew" data-en="＋ New chat" data-my="＋ စကားပြောခန်းအသစ်">＋ New chat</button>
+        </div>
+
+        <div class="chat-log" id="chatLog" role="log" aria-live="polite"></div>
+
+        <form class="chat-composer" id="chatForm" autocomplete="off">
+            <textarea id="chatInput" rows="1" maxlength="1000" required
+                placeholder="မေးခွန်းရိုက်ပါ…"
+                aria-label="Your question"></textarea>
+            <button class="chat-send" id="chatSend" type="submit" aria-label="Send">↑</button>
+        </form>
+    </div>
+
+    <aside class="info-card prompt-card">
+        <span class="section-kicker" data-en="TRY ASKING" data-my="မေးကြည့်ပါ">TRY ASKING</span>
+        <h3 data-en="Start with a question." data-my="မေးခွန်းတစ်ခုဖြင့် စပါ။">Start with a question.</h3>
+
+        <button type="button" class="prompt" data-prompt="ဆေးခန်းလုပ်ငန်းလိုင်စင် (အသစ်) လျှောက်ထားဖို့ ဘာစာရွက်စာတမ်းတွေ လိုပါသလဲ။"
+                data-en="What documents does a clinic licence need? ↗" data-my="ဆေးခန်းလိုင်စင် လျှောက်ရန် စာရွက်စာတမ်းများ ↗">What documents does a clinic licence need? ↗</button>
+        <button type="button" class="prompt" data-prompt="Online Business License ကို ဘယ်လိုလျှောက်ထားရမလဲ။"
+                data-en="How do I apply for an online business licence? ↗" data-my="Online Business License လျှောက်ပုံ ↗">How do I apply for an online business licence? ↗</button>
+        <button type="button" class="prompt" data-prompt="တည်းခိုခန်းလိုင်စင် သက်တမ်းတိုးချင်ပါတယ်။"
+                data-en="I want to renew a guesthouse licence ↗" data-my="တည်းခိုခန်းလိုင်စင် သက်တမ်းတိုးရန် ↗">I want to renew a guesthouse licence ↗</button>
+
+        <div class="disclaimer" data-en="General guidance based on YCDC online service information. It is not an official decision. Confirm with your township YCDC office."
+             data-my="YCDC အွန်လိုင်းဝန်ဆောင်မှု အချက်အလက်အပေါ် အခြေခံသော အထွေထွေလမ်းညွှန်ချက်သာဖြစ်ပြီး တရားဝင်ဆုံးဖြတ်ချက် မဟုတ်ပါ။ သက်ဆိုင်ရာ မြို့နယ်စည်ပင်ရုံးတွင် အတည်ပြုစစ်ဆေးပါ။">
+            General guidance based on YCDC online service information. It is not an official decision. Confirm with your township YCDC office.
+        </div>
+    </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/chat.js') }}"></script>{% endblock %}

@@ -1,0 +1,33 @@
+/* ── Road damage module, skinned to the CivicFlow theme ──
+   The road_damage templates use their own class names (.panel, .button, .page-heading ...);
+   this file maps them onto the CivicFlow colours so no road logic had to change. */
+.road-page{max-width:1240px;margin:0 auto;padding:34px clamp(16px,4vw,30px) 70px}
+.road-page .page-heading{margin:6px 0 22px}
+.road-page .page-heading h1{font-size:42px;letter-spacing:-1.5px;line-height:1.12;margin:10px 0 8px;color:var(--forest)}
+.road-page .page-heading p{color:var(--muted);max-width:700px;margin:0;line-height:1.7}
+.road-page .back{display:inline-flex!important;width:auto!important;align-items:center;gap:6px;padding:8px 15px;border-radius:22px;background:#f1f6ea;color:var(--forest);font-weight:700;font-size:14px!important;text-decoration:none}
+.road-page .back:hover{background:#e6f0da}
+.road-page .eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#8ba66b}
+
+.road-page .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow);margin:16px 0}
+.road-page .panel h2,.road-page .panel h3{margin:0 0 10px;color:var(--forest)}
+.road-page .panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+
+.road-page .button{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:1px solid #cbd5c8;border-radius:28px;padding:12px 20px;font-weight:700;font-size:14px;cursor:pointer;background:transparent;color:var(--forest);text-decoration:none;transition:.2s}
+.road-page .button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #143e2b22}
+.road-page .button.primary{background:var(--forest);color:#fff;border-color:var(--forest)}
+.road-page .button.light{background:#f3f6ed;border-color:#e3eadb}
+
+.road-page input[type=text],.road-page input[type=number],.road-page input[type=file],.road-page select,.road-page textarea{border:1px solid #dfe5dc;background:#fbfcf9;border-radius:10px;padding:11px 13px;font:inherit;color:var(--ink);max-width:100%}
+
+.road-page .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.road-page table{width:100%;border-collapse:collapse;font-size:14px}
+.road-page th{background:#f4f8ef;color:#55704f;font-size:11px;letter-spacing:1px;text-transform:uppercase;text-align:left;padding:12px 14px}
+.road-page td{padding:12px 14px;border-top:1px solid var(--line)}
+.road-page tr:hover td{background:#fbfcf9}
+.road-page a{color:var(--forest2)}
+.road-page .button,.road-page .back{color:var(--forest)}
+.road-page .button.primary{color:#fff}
+
+body.myanmar .road-page{font-size:16px;line-height:1.85}
+@media(max-width:640px){.road-page .page-heading h1{font-size:33px}.road-page .panel{padding:16px}}
