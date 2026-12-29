@@ -221,7 +221,7 @@
         radius: rad, color: RING[r.status] || "#222", weight: rad > 6 ? 3 :2,
         fillColor: fillOf(r), fillOpacity: 0.9
       });
-      m.bindPopup("<b>Report #" + r.id + "</b><br>" + r.type + " · " + r.status +
+      m.bindPopup("<b>Road report</b><br>" + r.type + " · " + r.status +
         "<br>Detections: " + r.count + '<br><a href="' + BASE + r.id + '">Open report</a>');
       m.addTo(layer);
       pts.push([r.lat, r.lon]);

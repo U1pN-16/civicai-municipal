@@ -65,7 +65,9 @@
                 </label>
 
                 <p class="muted">
-                    Your location helps YCDC staff find and clear the waste.
+                    Your location is the destination for the clean-up route.
+                    YCDC official office is the starting point
+                    (16.7723026, 96.168869).
                 </p>
             </div>
 
@@ -114,7 +116,7 @@
 
             <h3>
                 From photo<br>
-                to clean-up.
+                to priority.
             </h3>
 
             <div class="mini-step">
@@ -124,15 +126,34 @@
 
             <div class="mini-step">
                 <b>02</b>
-                <span>AI checks your photo</span>
+                <span>YOLO segmentation estimates visible waste area</span>
             </div>
 
             <div class="mini-step">
                 <b>03</b>
                 <span>
-                    YCDC staff review your report and update its status
+                    You can view your AI result and the admin team reviews
+                    clean-up priority
                 </span>
             </div>
+        </div>
+
+        <div class="info-card">
+            <span class="section-kicker">ROUTE PLANNING</span>
+
+            <h3>YCDC → Your report</h3>
+
+            <p>
+                When coordinates are provided, the admin route link uses
+                YCDC office as the origin and your report location as the
+                destination.
+            </p>
+
+            <a target="_blank" rel="noopener"
+                href="https://www.google.com/maps/dir/?api=1&amp;origin=16.7723026%2C96.168869&amp;destination=16.7723026%2C96.168869&amp;travelmode=driving"
+                class="text-link">
+                View YCDC starting point ↗
+            </a>
         </div>
     </aside>
 </section>

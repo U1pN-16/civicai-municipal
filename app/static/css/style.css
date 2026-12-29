@@ -134,3 +134,10 @@ body{overflow-x:clip}
   .topbar .nav.nav-right.open{display:flex}
   .mobile-menu{display:block;padding:8px 10px;font-size:28px;line-height:1;cursor:pointer}
 }
+
+/* admin waste table: larger text */
+.waste-admin-table{font-size:16px;line-height:1.6}
+.waste-admin-table th{font-size:13px;letter-spacing:.6px}
+.waste-admin-table td small,.waste-admin-table .thumb-link{font-size:14px}
+.waste-admin-table .status-form select{font-size:14px;max-width:190px}
+.waste-admin-table .btn-small{font-size:14px}

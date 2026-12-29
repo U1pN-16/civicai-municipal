@@ -34,7 +34,9 @@ def create_app():
         UPLOAD_FOLDER=str(Path(app.root_path) / "static" / "uploads"),
         YCDC_LAT=float(os.getenv("YCDC_LAT", "16.7723026")),
         YCDC_LNG=float(os.getenv("YCDC_LNG", "96.168869")),
-        WASTE_MODEL_PATH=os.getenv("WASTE_MODEL_PATH", "app/models/best.pt"),
+        WASTE_BIN_MODEL_PATH=os.getenv("WASTE_BIN_MODEL_PATH", "app/models/waste_bin_best.pt"),
+        WASTE_PILE_MODEL_PATH=os.getenv("WASTE_PILE_MODEL_PATH", "app/models/waste_pile_best.pt"),
+        SQLALCHEMY_ENGINE_OPTIONS={"connect_args": {"timeout": 30}},
         SESSION_COOKIE_SAMESITE="Lax",
     )
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
@@ -56,6 +58,13 @@ def create_app():
     with app.app_context():
         from .models import User
         db.create_all()
+        # add the bin/pile columns to a database created before this change
+        from sqlalchemy import inspect, text
+        columns = {c["name"] for c in inspect(db.engine).get_columns("report")}
+        with db.engine.begin() as connection:
+            for col in ("waste_bin_area_percent", "waste_pile_area_percent"):
+                if col not in columns:
+                    connection.execute(text(f"ALTER TABLE report ADD COLUMN {col} FLOAT"))
         admin_name = os.getenv("ADMIN_USERNAME", "admin")
         if not User.query.filter_by(username=admin_name).first():
             admin = User(username=admin_name, email="admin@civic.local", is_admin=True)

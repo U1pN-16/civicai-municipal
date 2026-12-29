@@ -1,6 +1,11 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<style>
+    .my-reports-table{font-size:16px;line-height:1.6}
+    .my-reports-table th{font-size:13px;letter-spacing:.6px}
+    .my-reports-table td small,.my-reports-table .thumb-link,.my-reports-table .status-pill{font-size:14px}
+</style>
 <section class="page-head">
     <div>
         <div class="section-kicker">CITIZEN WORKSPACE</div>
@@ -49,11 +54,12 @@
 
     {% if reports %}
     <div class="table-wrap">
-        <table>
+        <table class="my-reports-table">
             <thead>
                 <tr>
                     <th>REPORT</th>
                     <th>LOCATION</th>
+                    <th>AI / PRIORITY</th>
                     <th>STATUS</th>
                     <th>DATE</th>
                 </tr>
@@ -64,11 +70,9 @@
                 <tr>
                     <td>
                         <b>
-                            #{{ r.id }} ·
-                            {{ 'Waste management' if r.category == 'waste' else 'Road damage' }}
+                            {{ r.complaint[:65] }}
                         </b>
 
-                        <small>{{ r.complaint[:65] }}</small>
                     </td>
 
                     <td>
@@ -76,9 +80,21 @@
                     </td>
 
                     <td>
-                        <span class="status-pill">{{ r.status }}</span>
+                        {{ (r.area_percent|string + '% area') if r.area_percent is not none else r.priority }}
+
+                        <small data-en="AI analysis reviewed by YCDC" data-my="YCDC မှ AI ရလဒ်ကို ပြန်လည်စစ်ဆေးမည်">
+                            AI analysis reviewed by YCDC
+                        </small>
+
+                        <a class="thumb-link" href="{{ url_for('main.report_detail', report_id=r.id) }}"
+                            data-en="View report / AI result ↗" data-my="တိုင်ကြားချက် / AI ရလဒ် ကြည့်ရန် ↗">
+                            View report / AI result ↗
+                        </a>
                     </td>
 
+                    <td>
+                        <span class="status-pill">{{ r.status }}</span>
+                    </td>
                     <td>
                         {{ r.created_at.strftime('%d %b %Y') }}
                     </td>
@@ -103,8 +119,8 @@
 </section>
 <section class="content-panel">
     <div class="panel-heading"><div><div class="section-kicker">ROAD DAMAGE</div><h2>My road reports</h2></div></div>
-    {% if road_reports %}<div class="table-wrap"><table><thead><tr><th>REPORT</th><th>TYPE</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>
-    {% for r in road_reports %}<tr><td><b>#{{ r.id }}</b></td><td>{{ r.media_type|capitalize }}</td><td>{{ r.public_status }}</td><td>{{ r.created_at[:10] }}</td></tr>{% endfor %}
+    {% if road_reports %}<div class="table-wrap"><table class="my-reports-table"><thead><tr><th>TYPE</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>
+    {% for r in road_reports %}<tr><td>{{ r.media_type|capitalize }}</td><td>{{ r.public_status }}</td><td>{{ r.created_at[:10] }}</td></tr>{% endfor %}
     </tbody></table></div>{% else %}<div class="empty-state"><p>No road reports yet.</p></div>{% endif %}
 </section>
 {% endblock %}
