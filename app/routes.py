@@ -190,6 +190,8 @@ def waste_report():
     if logged_in().is_admin:
         flash('Admins review reports and do not submit citizen reports.','warning'); return redirect(url_for('main.admin_dashboard'))
     if request.method=='POST':
+        if (request.content_length or 0) > 12 * 1024 * 1024:
+            flash('The image is too large (maximum 12 MB).','danger'); return redirect(url_for('main.waste_report'))
         try:
             complaint=request.form.get('complaint','').strip()
             if not complaint: raise ValueError('Please describe the waste issue.')
@@ -199,29 +201,55 @@ def waste_report():
             lat=float(lat) if lat else None; lng=float(lng) if lng else None
             location=request.form.get('location_text','').strip()
             report=Report(user_id=logged_in().id, category='waste', name=request.form.get('name','').strip() or None, complaint=complaint, image=img, location_text=location, latitude=lat, longitude=lng)
-            db.session.add(report); db.session.flush()
+            db.session.add(report)
+            # Persist the citizen's report immediately. Do not keep a SQLite
+            # write transaction open while Roboflow/YOLO performs slow inference.
+            db.session.commit()
+            report_id = report.id
+
             result_dir = Path(current_app.instance_path) / 'private_results'
             result_dir.mkdir(parents=True, exist_ok=True)
-            result_path = result_dir / f'waste_mask_{report.id}.jpg'
-            model_path=Path(current_app.root_path).parent/current_app.config['WASTE_MODEL_PATH']
-            result=analyze_waste(Path(current_app.config['UPLOAD_FOLDER'])/img, result_path, model_path)
+            result_path = result_dir / f'waste_mask_{report_id}.jpg'
+            bin_model_path = Path(current_app.root_path).parent / current_app.config['WASTE_BIN_MODEL_PATH']
+            pile_model_path = Path(current_app.root_path).parent / current_app.config['WASTE_PILE_MODEL_PATH']
+            result = analyze_waste(
+                Path(current_app.config['UPLOAD_FOLDER']) / img,
+                result_path, bin_model_path, pile_model_path
+            )
             if result.get('available'):
-                report.result_image=result_path.name; report.area_percent=result['area_percent']; report.mask_pixels=result['mask_pixels']
+                report.result_image = result_path.name
+                report.area_percent = result['area_percent']
+                report.waste_bin_area_percent = result['waste_bin_area_percent']
+                report.waste_pile_area_percent = result['waste_pile_area_percent']
+                report.mask_pixels = result['mask_pixels']
                 counts = result.get('detection_counts', {})
                 report.detection_summary = (
-                    f"Waste_Bin: {counts.get('Waste_Bin', 0)} | "
-                    f"Waste_Pile: {counts.get('Waste_Pile', 0)}"
-                    if sum(counts.values()) else 'No supported waste objects detected'
+                    f"Roboflow: verified | Waste_Bin: {counts.get('Waste_Bin', 0)} "
+                    f"({report.waste_bin_area_percent:.2f}%) | Waste_Pile: "
+                    f"{counts.get('Waste_Pile', 0)} ({report.waste_pile_area_percent:.2f}%)"
                 )
-                if result['area_percent']>=25: report.priority='High'
-                elif result['area_percent']>=8: report.priority='Medium'
-                else: report.priority='Low'
-                report.status='AI analysed'
+                report.priority = result['priority']
+                report.status = 'AI analysed'
+                flash('Roboflow verified the image and both segmentation models completed.', 'success')
+            elif result.get('rejected'):
+                report.detection_summary = result.get('message', 'Image rejected: no waste detected.')
+                report.priority = 'Rejected'
+                report.status = 'Rejected'
+                flash('This image was rejected because Roboflow did not detect supported waste. Segmentation was not run.', 'warning')
             else:
-                report.detection_summary=result.get('message','Analysis unavailable'); report.priority='Pending analysis'; report.status='Submitted'
-            db.session.commit(); flash('Your waste report and AI analysis are ready.', 'success'); return redirect(url_for('main.report_detail', report_id=report.id))
-        except ValueError as e: flash(str(e),'danger')
-        except Exception as e: db.session.rollback(); flash(f'Could not submit report: {e}','danger')
+                report.detection_summary = result.get('message', 'AI analysis unavailable.')
+                report.priority = 'Pending analysis'
+                report.status = 'AI verification error'
+                flash(result.get('message', 'AI verification failed. Please try again.'), 'danger')
+            db.session.commit()
+            return redirect(url_for('main.report_detail', report_id=report_id))
+        except ValueError as e:
+            db.session.rollback()
+            flash(str(e),'danger')
+        except Exception as e:
+            db.session.rollback()
+            current_app.logger.exception('Waste report submission failed')
+            flash(f'Could not submit report: {e}','danger')
     return render_template('waste_form.html')
 
 

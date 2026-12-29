@@ -130,3 +130,8 @@ body.neo{--bg:#e3e9de;--sd:#b9c4b2;--sl:#fafdf6;--raise:9px 9px 20px var(--sd),-
 .neo .chat-layout>*{min-width:0}
 @media(max-width:900px){.neo .prompt-card{max-width:100%}.neo .prompt{width:auto;max-width:78vw;white-space:normal}}
 .pw-eye{touch-action:manipulation;z-index:3;font-size:17px}
+/* staff login button (home page header) */
+.staff-btn{background:var(--forest);color:#fff!important;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.neo .staff-btn{background:var(--forest);color:#fff!important}
+.neo .footer a.footer-admin,.neo .footer-admin{font-size:14px;font-weight:700;color:var(--forest)}
+@media(max-width:640px){.nav-actions .staff-btn{display:inline-flex;padding:9px 11px;font-size:11px}}

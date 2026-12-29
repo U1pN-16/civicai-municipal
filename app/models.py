@@ -26,6 +26,8 @@ class Report(db.Model):
     latitude = db.Column(db.Float)
     longitude = db.Column(db.Float)
     area_percent = db.Column(db.Float)
+    waste_bin_area_percent = db.Column(db.Float)
+    waste_pile_area_percent = db.Column(db.Float)
     mask_pixels = db.Column(db.Integer)
     detection_summary = db.Column(db.Text)
     priority = db.Column(db.String(20), default='Pending analysis')

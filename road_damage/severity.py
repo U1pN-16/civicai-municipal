@@ -1,8 +1,6 @@
 BASE = {"pothole": 2, "alligator_crack": 1,
         "longitudinal_crack": 0, "transverse_crack": 0}
 RANK = {"low": 0, "medium": 1, "high": 2}
-
-
 def severity(label, conf, area_ratio):
     score = BASE.get(label, 0)
     if area_ratio > 0.05:
